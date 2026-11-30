@@ -16,4 +16,4 @@ env -i PATH="$PATH" node outbound-replay.mjs
 
 결과 JSON에서 발신 응답 `post_calls`가 `201`이고 `audio_format`은 `PCMU`입니다. 서로 다른 합성 음성이 각 방향으로 160바이트씩 전달됩니다. `same_call_completed`와 `media_and_model_sockets_closed`가 모두 `true`이면 같은 통화의 완료 이벤트와 양쪽 미디어 소켓 종료가 확인된 것입니다. 패키지는 `@koreaaitel/sdk@0.63.0`과 `ws@8.18.3`으로 고정합니다.
 
-실제 번호와 API 인증을 설정하는 방법은 [한국에이아이통신 시작하기](https://platform.koreaaitel.com/docs/getting-started)에서 확인하세요.
+실제 번호와 API 인증을 설정하는 방법은 [한국에이아이통신 시작하기](https://koreaaitel.com/docs/getting-started)에서 확인하세요.

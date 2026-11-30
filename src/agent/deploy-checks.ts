@@ -167,7 +167,7 @@ export function warnIfSignalsBlocked(
       'cuts every call in progress (the delivery metric will show nothing wrong). ' +
       'Fix: use exec form in the Dockerfile (CMD ["node", "dist/index.js"]) or put ' +
       'tini/dumb-init in ENTRYPOINT. ' +
-      'https://platform.claw-ops.com/docs/sdk/node/agent/deployment',
+      'https://koreaaitel.com/docs/sdk/node/agent/deployment',
   );
 }
 
