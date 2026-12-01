@@ -29,17 +29,17 @@ export class ClawOps extends APIClient {
   private _defaultAccountId: string;
 
   constructor(options: ClawOpsOptions = {}) {
-    let apiKey = options.apiKey ?? process.env.CLAWOPS_API_KEY;
+    let apiKey = options.apiKey ?? process.env.KOREAAITEL_API_KEY ?? process.env.CLAWOPS_API_KEY;
     if (!apiKey) {
-      throw new ClawOpsError('apiKey를 지정하거나 CLAWOPS_API_KEY 환경변수를 설정하세요.');
+      throw new ClawOpsError('apiKey를 지정하거나 KOREAAITEL_API_KEY 환경변수를 설정하세요.');
     }
 
-    let accountId = options.accountId ?? process.env.CLAWOPS_ACCOUNT_ID;
+    let accountId = options.accountId ?? process.env.KOREAAITEL_ACCOUNT_ID ?? process.env.CLAWOPS_ACCOUNT_ID;
     if (!accountId) {
-      throw new ClawOpsError('accountId를 지정하거나 CLAWOPS_ACCOUNT_ID 환경변수를 설정하세요.');
+      throw new ClawOpsError('accountId를 지정하거나 KOREAAITEL_ACCOUNT_ID 환경변수를 설정하세요.');
     }
 
-    const baseURL = options.baseURL ?? process.env.CLAWOPS_BASE_URL ?? DEFAULT_BASE_URL;
+    const baseURL = options.baseURL ?? process.env.KOREAAITEL_BASE_URL ?? process.env.CLAWOPS_BASE_URL ?? DEFAULT_BASE_URL;
 
     super({
       apiKey,

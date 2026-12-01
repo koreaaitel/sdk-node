@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.64.0
+
+- `KOREAAITEL_API_KEY`·`KOREAAITEL_ACCOUNT_ID`·`KOREAAITEL_BASE_URL` 환경변수를 먼저 읽고, 없으면 이전 이름 `CLAWOPS_*` 를 읽습니다(ClawOps 클라이언트·ClawOpsAgent).
+
 ## 0.63.0 (2026-11-19)
 
 ### Added
