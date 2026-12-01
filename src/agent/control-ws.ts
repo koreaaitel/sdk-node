@@ -107,7 +107,7 @@ function rejectionMessage(status: number, code: string | null, options: ControlW
         `Issue a new key for account ${accountId} and set it.`
       );
     case 'api_key_missing':
-      return 'No API key was sent. Set the apiKey option or CLAWOPS_API_KEY.';
+      return 'No API key was sent. Set the apiKey option or KOREAAITEL_API_KEY.';
     case 'number_not_owned':
       return (
         `Number ${number ?? '(none)'} does not belong to account ${accountId} ` +

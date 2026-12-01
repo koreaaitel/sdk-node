@@ -158,9 +158,9 @@ export interface ToolConfig {
 }
 
 export interface ClawOpsAgentOptions {
-  /** ClawOps API key. Falls back to CLAWOPS_API_KEY env var. */
+  /** API key. Falls back to KOREAAITEL_API_KEY, then CLAWOPS_API_KEY. */
   apiKey?: string;
-  /** Account ID. Falls back to CLAWOPS_ACCOUNT_ID env var. */
+  /** Account ID. Falls back to KOREAAITEL_ACCOUNT_ID, then CLAWOPS_ACCOUNT_ID. */
   accountId?: string;
   /** API base URL. */
   baseUrl?: string;
@@ -306,8 +306,8 @@ export class ClawOpsAgent {
   private _machineDetection?: 'Enable' | 'Hangup';
 
   constructor(options: ClawOpsAgentOptions | NumberlessClawOpsAgentOptions) {
-    this._apiKey = options.apiKey ?? process.env['CLAWOPS_API_KEY'] ?? '';
-    this._accountId = options.accountId ?? process.env['CLAWOPS_ACCOUNT_ID'] ?? '';
+    this._apiKey = options.apiKey ?? process.env['KOREAAITEL_API_KEY'] ?? process.env['CLAWOPS_API_KEY'] ?? '';
+    this._accountId = options.accountId ?? process.env['KOREAAITEL_ACCOUNT_ID'] ?? process.env['CLAWOPS_ACCOUNT_ID'] ?? '';
     this._baseUrl = options.baseUrl ?? DEFAULT_BASE_URL;
     this._fromNumber = options.from ?? '';
     this._sdkAgentId = options.sdkAgentId;
@@ -496,11 +496,11 @@ export class ClawOpsAgent {
     }
 
     if (!this._apiKey) {
-      throw new AgentError('API key is required. Set CLAWOPS_API_KEY or pass apiKey option.');
+      throw new AgentError('API key is required. Set KOREAAITEL_API_KEY or pass apiKey option.');
     }
     if (!this._accountId) {
       throw new AgentError(
-        'Account ID is required. Set CLAWOPS_ACCOUNT_ID or pass accountId option.',
+        'Account ID is required. Set KOREAAITEL_ACCOUNT_ID or pass accountId option.',
       );
     }
 

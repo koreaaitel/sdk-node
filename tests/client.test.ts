@@ -24,6 +24,9 @@ describe('ClawOps client', () => {
     delete process.env.CLAWOPS_API_KEY;
     delete process.env.CLAWOPS_ACCOUNT_ID;
     delete process.env.CLAWOPS_BASE_URL;
+    delete process.env.KOREAAITEL_API_KEY;
+    delete process.env.KOREAAITEL_ACCOUNT_ID;
+    delete process.env.KOREAAITEL_BASE_URL;
   });
 
   afterEach(() => {
@@ -92,6 +95,26 @@ describe('ClawOps client', () => {
         baseURL: 'http://localhost:3000',
       });
       expect(client).toBeInstanceOf(ClawOps);
+    });
+
+    it('reads KOREAAITEL_* env vars first', async () => {
+      process.env.KOREAAITEL_API_KEY = 'sk_new_key';
+      process.env.KOREAAITEL_ACCOUNT_ID = 'AC_new_account';
+      process.env.CLAWOPS_API_KEY = 'sk_old_key';
+      process.env.CLAWOPS_ACCOUNT_ID = 'AC_old_account';
+      let seenUrl = '';
+      let seenAuth = '';
+      const client = new ClawOps({
+        fetch: (async (url: string, init?: RequestInit) => {
+          seenUrl = String(url);
+          seenAuth = new Headers(init?.headers).get('authorization') ?? '';
+          return new Response(JSON.stringify({ data: [], meta: {} }), { status: 200, headers: { 'content-type': 'application/json' } });
+        }) as typeof fetch,
+        baseURL: 'http://localhost:3000',
+      });
+      await client.calls.list().catch(() => undefined);
+      expect(seenUrl).toContain('AC_new_account');
+      expect(seenAuth).toBe('Bearer sk_new_key');
     });
 
     it('options override env vars', () => {
