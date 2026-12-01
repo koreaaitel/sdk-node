@@ -11,6 +11,22 @@ export interface NumberCreateParams {
   statusCallback?: string;
   /** 구독할 상태 이벤트(공백 구분). 미지정 시 'initiated ringing answered completed'. */
   statusCallbackEvents?: string;
+  /**
+   * 발급과 함께 SIP 로 연결할 착신 주소. 주면 요청 한 번으로 SIP 엔드포인트·라우트를 만들고(같은 주소의
+   * 엔드포인트가 있으면 재사용) 번호를 연결한다. webhookUrl·webhookHeaders 와 함께 줄 수 없다.
+   */
+  sip?: NumberCreateSipTarget;
+}
+
+export interface NumberCreateSipTarget {
+  /** 착신을 보낼 SIP 주소. 예: 'sip:proj_abc@sip.api.openai.com;transport=tls' */
+  uri: string;
+  /** 시그널링 전송 방식. 기본 'udp'. */
+  transport?: 'udp' | 'tls';
+  /** 음성 암호화. 'sdes' 는 transport='tls' 일 때만. 기본 'rtp'. */
+  mediaCrypto?: 'rtp' | 'sdes';
+  /** 새로 만들 엔드포인트 이름. 없으면 「070 <번호>」. */
+  endpointName?: string;
 }
 
 export interface NumberUpdateParams {

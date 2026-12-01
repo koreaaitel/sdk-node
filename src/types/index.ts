@@ -40,7 +40,7 @@ export type {
 } from './number.js';
 export { PhoneNumberSchema, ProvisionedPhoneNumberSchema, ROUTING_TYPES } from './number.js';
 
-export type { NumberCreateParams, NumberUpdateParams } from './number-params.js';
+export type { NumberCreateParams, NumberCreateSipTarget, NumberUpdateParams } from './number-params.js';
 
 export type { SipCredential, SipEndpoint } from './sip.js';
 export { SipCredentialSchema, SipEndpointSchema } from './sip.js';

@@ -70,6 +70,22 @@ describe('Numbers resource', () => {
       });
     });
 
+    it('sends POST with sip target', async () => {
+      const fetchFn = mockResponse({ ...sampleNumber, routingType: 'sip', sipEndpointId: 'ep_1' });
+      const client = createClient(fetchFn);
+
+      const result = await client.numbers.create({
+        sip: { uri: 'sip:agent@example.com', transport: 'tls', mediaCrypto: 'sdes', endpointName: 'agent' },
+      });
+
+      const [, init] = fetchFn.mock.calls[0];
+      expect(JSON.parse(init!.body as string)).toEqual({
+        sip: { uri: 'sip:agent@example.com', transport: 'tls', mediaCrypto: 'sdes', endpointName: 'agent' },
+      });
+      expect(result.routingType).toBe('sip');
+      expect(result.sipEndpointId).toBe('ep_1');
+    });
+
     it('sends POST without body when no params given', async () => {
       const fetchFn = mockResponse(sampleNumber);
       const client = createClient(fetchFn);
