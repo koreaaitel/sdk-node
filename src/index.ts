@@ -82,6 +82,7 @@ export type {
   NumberListItem,
   NumberUpdateResponse,
   NumberCreateParams,
+  NumberCreateSipTarget,
   NumberUpdateParams,
   RoutingType,
   SipCredential,

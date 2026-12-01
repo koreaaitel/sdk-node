@@ -301,7 +301,13 @@ console.log(number.smsSender); // { registered: true, senderNumberId: '…' }
 // 번호 목록 조회 (페이지네이션 없음 — 보유한 번호가 전부 반환된다)
 const numbers = await client.numbers.list();
 
-// 발급 직후에는 webhookUrl 이 비어 있어 걸려온 전화가 거절된다. 착신 라우팅을 지정한다.
+// SIP 로 받을 음성 에이전트가 있으면 발급 요청 한 번으로 엔드포인트 생성·연결까지 끝난다
+const sipNumber = await client.numbers.create({
+  sip: { uri: 'sip:proj_abc123@sip.api.openai.com;transport=tls', transport: 'tls' },
+});
+console.log(sipNumber.routingType, sipNumber.sipEndpointId); // sip cmx…
+
+// 아무것도 주지 않고 발급하면 webhookUrl 이 비어 있어 걸려온 전화가 거절된다. 착신 라우팅을 지정한다.
 
 // 매니지드 에이전트가 받도록
 await client.numbers.update('07012340001', {
