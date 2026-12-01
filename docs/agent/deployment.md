@@ -98,7 +98,7 @@ spec:
           image: my-registry/my-agent:v1
           command: ["node", "app.js"] # 3번 참고
           env:
-            - name: CLAWOPS_API_KEY
+            - name: KOREAAITEL_API_KEY
               valueFrom:
                 secretKeyRef:
                   name: clawops
