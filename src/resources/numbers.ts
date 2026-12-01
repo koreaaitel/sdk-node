@@ -8,7 +8,7 @@ import type {
   NumberUpdateResponse,
   ProvisionedPhoneNumber,
 } from '../types/number.js';
-import type { NumberCreateParams, NumberUpdateParams } from '../types/number-params.js';
+import type { NumberAvailableParams, NumberCreateParams, NumberUpdateParams } from '../types/number-params.js';
 
 interface RequestOptions {
   extraHeaders?: Record<string, string>;
@@ -39,12 +39,29 @@ export class Numbers extends APIResource {
       statusCallback: params.statusCallback,
       statusCallbackEvents: params.statusCallbackEvents,
       sip: params.sip ? stripNotGiven({ ...params.sip }) : undefined,
+      number: params.number,
     });
     return this._client._post(`${this._basePath}/numbers`, {
       body: Object.keys(body).length ? body : undefined,
       castTo: ProvisionedPhoneNumberSchema,
       ...options,
     });
+  }
+
+  /**
+   * 지금 골라서 발급할 수 있는 070 번호 후보를 조회합니다(최대 20개, 가장 오래 쉰 번호부터).
+   * 고른 번호는 `create({ number })` 로 발급합니다. 후보를 잡아 두지 않으므로 그사이 다른 계정이 가져갈 수
+   * 있습니다. 최근 30일 안에 다른 계정이 반납한 번호는 나오지 않습니다.
+   */
+  async available(params: NumberAvailableParams = {}, options: RequestOptions = {}): Promise<string[]> {
+    const query = stripNotGiven({ contains: params.contains, limit: params.limit });
+    const schema = z.object({ data: z.array(z.object({ number: z.string() }).passthrough()) }).passthrough();
+    const result = await this._client._get(`${this._basePath}/numbers/available`, {
+      castTo: schema,
+      query: Object.keys(query).length ? query : undefined,
+      ...options,
+    });
+    return result.data.map((item) => item.number);
   }
 
   /**

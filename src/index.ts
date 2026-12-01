@@ -81,6 +81,7 @@ export type {
   PhoneNumber,
   NumberListItem,
   NumberUpdateResponse,
+  NumberAvailableParams,
   NumberCreateParams,
   NumberCreateSipTarget,
   NumberUpdateParams,

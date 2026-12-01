@@ -16,6 +16,15 @@ export interface NumberCreateParams {
    * 엔드포인트가 있으면 재사용) 번호를 연결한다. webhookUrl·webhookHeaders 와 함께 줄 수 없다.
    */
   sip?: NumberCreateSipTarget;
+  /** 직접 고른 070 번호(`numbers.available()` 결과). 없으면 자동 배정. 그사이 다른 계정이 가져가면 409 NUMBER_UNAVAILABLE. */
+  number?: string;
+}
+
+export interface NumberAvailableParams {
+  /** 번호에 포함될 숫자 2~8자리. 예: '1234' */
+  contains?: string;
+  /** 돌려줄 최대 개수(1~20). */
+  limit?: number;
 }
 
 export interface NumberCreateSipTarget {
