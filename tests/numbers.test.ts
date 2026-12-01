@@ -86,6 +86,26 @@ describe('Numbers resource', () => {
       expect(result.sipEndpointId).toBe('ep_1');
     });
 
+    it('sends POST with picked number', async () => {
+      const fetchFn = mockResponse(sampleNumber);
+      const client = createClient(fetchFn);
+      await client.numbers.create({ number: '07052751234' });
+      const [, init] = fetchFn.mock.calls[0];
+      expect(JSON.parse(init!.body as string)).toEqual({ number: '07052751234' });
+    });
+
+    it('lists available numbers with query', async () => {
+      const fetchFn = mockResponse({ data: [{ number: '07052751234' }, { number: '07052761234' }] });
+      const client = createClient(fetchFn);
+      const result = await client.numbers.available({ contains: '1234', limit: 2 });
+      const [url, init] = fetchFn.mock.calls[0];
+      expect(init!.method).toBe('GET');
+      expect(String(url)).toContain('/v1/accounts/AC_test/numbers/available?');
+      expect(String(url)).toContain('contains=1234');
+      expect(String(url)).toContain('limit=2');
+      expect(result).toEqual(['07052751234', '07052761234']);
+    });
+
     it('sends POST without body when no params given', async () => {
       const fetchFn = mockResponse(sampleNumber);
       const client = createClient(fetchFn);

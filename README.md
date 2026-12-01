@@ -291,8 +291,12 @@ await client.recordings.delete('CAabcdef1234567890');
 ### 전화번호 (Numbers)
 
 ```typescript
-// 번호 발급 — 풀에서 자동 배정되며 어떤 번호가 나올지는 지정할 수 없다
+// 번호 발급 — 풀에서 자동 배정된다
 const number = await client.numbers.create();
+
+// 원하는 번호가 있으면 후보를 보고 골라서 받는다(최대 20개, 잡아 두지 않음)
+const candidates = await client.numbers.available({ contains: '1234' });
+const picked = await client.numbers.create({ number: candidates[0] });
 console.log(number.number, number.routingType); // 07012340001 webhook
 
 // 회선 수 한도 안이면 문자 발신번호로도 자동 등록된다
