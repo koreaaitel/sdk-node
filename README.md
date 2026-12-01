@@ -171,8 +171,8 @@ const agent = new ClawOpsAgent({
 import ClawOps from '@koreaaitel/sdk';
 
 const client = new ClawOps({
-  apiKey: 'sk_...',          // 또는 CLAWOPS_API_KEY 환경변수 사용
-  accountId: 'AC1a2b3c4d',   // 또는 CLAWOPS_ACCOUNT_ID 환경변수 사용
+  apiKey: 'sk_...',          // 또는 KOREAAITEL_API_KEY 환경변수 사용
+  accountId: 'AC1a2b3c4d',   // 또는 KOREAAITEL_ACCOUNT_ID 환경변수 사용
 });
 ```
 
@@ -602,7 +602,7 @@ import { ClawOpsMessageService } from '@koreaaitel/sdk/solapi';
 import { SolapiMessageService } from 'solapi';
 
 const messageService = new ClawOpsMessageService({
-  clawops: new ClawOps({ apiKey: process.env.CLAWOPS_API_KEY, accountId: process.env.CLAWOPS_ACCOUNT_ID }),
+  clawops: new ClawOps({ apiKey: process.env.KOREAAITEL_API_KEY, accountId: process.env.KOREAAITEL_ACCOUNT_ID }),
   solapi: new SolapiMessageService(SOLAPI_KEY, SOLAPI_SECRET), // 알림톡을 계속 쓸 때만
   from: '07052358010',                                          // ClawOps 에 등록된 번호
 });
@@ -936,9 +936,9 @@ const client = new ClawOps({
 
 | 변수                 | 설명                   | 필수 여부                                   |
 | -------------------- | ---------------------- | ------------------------------------------- |
-| `CLAWOPS_API_KEY`    | API 키 (`sk_...`)      | 예 (생성자에 전달하지 않은 경우)            |
-| `CLAWOPS_ACCOUNT_ID` | 기본 계정 ID (`AC...`) | 예 (생성자에 전달하지 않은 경우)            |
-| `CLAWOPS_BASE_URL`   | API 기본 URL           | 아니오 (기본값: `https://api.koreaaitel.com`) |
+| `KOREAAITEL_API_KEY`    | API 키 (`sk_...`)      | 예 (생성자에 전달하지 않은 경우)            |
+| `KOREAAITEL_ACCOUNT_ID` | 기본 계정 ID (`AC...`) | 예 (생성자에 전달하지 않은 경우)            |
+| `KOREAAITEL_BASE_URL`   | API 기본 URL           | 아니오 (기본값: `https://api.koreaaitel.com`) |
 | `OPENAI_API_KEY`     | OpenAI API 키          | OpenAI Realtime 사용 시                     |
 | `GOOGLE_API_KEY`     | Google API 키          | Gemini Realtime 사용 시                     |
 

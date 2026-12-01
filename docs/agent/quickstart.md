@@ -26,8 +26,8 @@ npm install @koreaaitel/sdk @livekit/agents @livekit/rtc-node
 ## 환경변수
 
 ```bash
-export CLAWOPS_API_KEY="sk_..."
-export CLAWOPS_ACCOUNT_ID="AC..."
+export KOREAAITEL_API_KEY="sk_..."
+export KOREAAITEL_ACCOUNT_ID="AC..."
 export OPENAI_API_KEY="sk-..."           # OpenAI Realtime / OpenAILLM
 export ANTHROPIC_API_KEY="..."           # AnthropicLLM
 export GOOGLE_API_KEY="..."              # Gemini Realtime / GeminiLLM (Google AI)
@@ -413,7 +413,7 @@ agent.on('call_failed', async (call, reason) => {
 ```typescript
 import { ClawOps } from '@koreaaitel/sdk';
 
-const client = new ClawOps(); // CLAWOPS_API_KEY / CLAWOPS_ACCOUNT_ID 사용
+const client = new ClawOps(); // KOREAAITEL_API_KEY / KOREAAITEL_ACCOUNT_ID 사용
 const call = await client.calls.get(session.callId);
 console.log(call.status); // endedStatus 와 같은 값
 ```
