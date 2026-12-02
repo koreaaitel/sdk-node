@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.68.0 (2026-12-02)
+
+### Added
+- **`GPTLive({ delegation: 'client', onDelegation })`** — GPT-Live 의 위임을 OpenAI 백엔드 모델 대신 앱이 받습니다. 위임마다 처리기가 `GPTLiveDelegation`(위임 ID·발신자의 현재 턴·대화 기록)을 받고, `appendCommentary`·`appendThinking` 으로 결과와 진행 상황을 세션에 넣습니다. 끊기·전환은 `hangUp()`·`transfer()` 로 하며 모델이 말을 마친 뒤 실행합니다. 기본값은 지금처럼 `responses` 입니다. Python SDK 0.83.0 과 같은 동작입니다.
+- `GPTLiveTelemetry.delegation` 을 추가했습니다. client 위임이면 `backend.model` 은 `null` 입니다.
+
 ## 0.67.0 (2026-12-02)
 
 ### Added
