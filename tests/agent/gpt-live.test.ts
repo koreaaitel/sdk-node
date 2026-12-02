@@ -16,6 +16,7 @@ import {
   ulawRms,
 } from '../../src/agent/pipeline/realtime/gpt-live.js';
 import { ToolRegistry } from '../../src/agent/tool.js';
+import { BuiltinTool } from '../../src/agent/builtin-tool.js';
 import type { CallSession } from '../../src/agent/session.js';
 
 const LOUD = Buffer.from(Array.from({ length: 800 }, (_, i) => (i % 2 === 0 ? 0x00 : 0x80)));
@@ -531,6 +532,20 @@ describe('GPTLive', () => {
     await expect(s.prewarm()).rejects.toThrow(GPTLiveError);
     await until(() => sockets.length === 1 && sockets[0]!.readyState >= 2);
     await s.stop();
+  });
+
+  it('내장 도구는 한국어 기능 이름과 종료 위임 규칙으로 알린다', async () => {
+    const s = make({ greeting: false });
+    s.setBuiltinTools(new Set([BuiltinTool.HANG_UP]));
+    await s.prewarm();
+    try {
+      const instr = server.sent('session.start')[0]!['session'].instructions as string;
+      expect(instr).toContain('- 통화 종료: 대화가 끝났을 때 전화를 끊는다.');
+      expect(instr).toContain('작별 인사를 할 때는 인사와 함께 백엔드에 통화 종료를 맡기십시오');
+      expect(instr).not.toContain('End the phone call');
+    } finally {
+      await s.stop();
+    }
   });
 
   it('ulawRms', () => {
