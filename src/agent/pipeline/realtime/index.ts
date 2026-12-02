@@ -15,10 +15,23 @@ export {
 
 export {
   GPTLive,
+  GPTLiveDelegation,
   GPTLiveError,
+  CLIENT_DELEGATION_CAPABILITY,
+  GPT_LIVE_DELEGATION_FAILED,
   GPT_LIVE_DEFAULT_MODEL,
   GPT_LIVE_DEFAULT_VOICE,
   GPT_LIVE_DEFAULT_BACKEND_MODEL,
   ulawRms,
 } from './gpt-live.js';
-export type { GPTLiveOptions, GPTLiveModel, GPTLiveVoice, GPTLiveTelemetry, BackendTokens } from './gpt-live.js';
+export type {
+  GPTLiveOptions,
+  GPTLiveModel,
+  GPTLiveVoice,
+  GPTLiveTelemetry,
+  BackendTokens,
+  GPTLiveDelegationMode,
+  GPTLiveDelegationHandler,
+  GPTLiveHistoryItem,
+  GPTLiveTransferOptions,
+} from './gpt-live.js';

@@ -115,6 +115,39 @@ agent.tool('get_business_hours', '요일별 영업시간을 알려준다.', { da
   `session.getTelemetry().usage`·`.backend` 에 음성 초와 백엔드 토큰이 남습니다.
 - 대본을 글자 그대로 읽게 할 수는 없습니다(모델이 자기 말로 말합니다). 정확한 문구가 필요하면 `PipelineSession` 을 씁니다.
 
+#### 위임을 직접 처리하기 (`delegation: 'client'`)
+
+백엔드 모델 대신 내 코드(사내 에이전트·프록시)가 위임을 받으려면 `delegation: 'client'` 와 `onDelegation` 을 줍니다.
+OpenAI 백엔드 모델은 쓰지 않습니다(`backend*` 설정은 무시됩니다).
+
+```typescript
+import { ClawOpsAgent, GPTLive, type GPTLiveDelegation } from '@koreaaitel/sdk/agent';
+
+async function handle(d: GPTLiveDelegation): Promise<void> {
+  // 위임에는 할 일이 적혀 오지 않습니다 — 대화가 곧 할 일입니다.
+  // d.transcript: 위임한 순간 발신자가 말하던 턴, d.history: 그 전까지의 대화
+  await d.appendCommentary('확인하고 있다고 짧게 알려 주십시오.'); // 진행 상황(모델이 자기 말로 전합니다)
+  const answer = await myAgent.run(d.transcript, d.history);
+  await d.appendCommentary(answer); // 결과
+  if (answerMeansGoodbye(answer)) {
+    await d.hangUp(); // 작별 인사가 다 들린 뒤 끊습니다
+  }
+}
+
+const agent = new ClawOpsAgent({
+  from: '07012341234',
+  session: new GPTLive({ systemPrompt: '...', delegation: 'client', onDelegation: handle }),
+});
+```
+
+- 위임마다 `onDelegation` 이 따로 돕니다. 같은 위임에 `appendCommentary`(모델이 말할 내용)·`appendThinking`
+  (말하지 않고 알고만 있을 맥락)을 여러 번 넣을 수 있습니다(각 500토큰).
+- 끊기·전환은 `d.hangUp()`·`d.transfer('07012345678')` 로 합니다. 모델이 말을 마치고 발신자에게 다 들린 뒤 실행합니다.
+- 도구를 부를 백엔드가 없으므로 `agent.tool()`·MCP 도구를 등록하면 시작할 때 `GPTLiveError` 가 납니다.
+- 처리기가 예외로 끝나면 「지금은 확인할 수 없다」는 결과를 대신 넣습니다(모델이 결과를 기다린 채 남지 않게).
+  통화가 끝나면 `d.signal` 이 abort 되고, 그 뒤에 넣는 결과는 버려집니다.
+- 음성 모델 지침 끝에 붙는 위임 규칙에는 「업무 처리」와 통화 종료·담당자 연결이 들어갑니다(`delegationPolicy: false` 로 끕니다).
+
 예제: [`examples/gpt-live-agent.ts`](examples/gpt-live-agent.ts)
 
 ### Call Transfer (통화 전환)

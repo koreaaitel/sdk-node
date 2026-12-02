@@ -11,6 +11,9 @@
  * - **도구는 백엔드 Responses 모델이 부른다.** 음성 모델은 도구를 보지 못하고 일을 위임한다.
  *   도구 결과는 `response.item.create` 로 돌려주고, 그 응답이 끝나고 모든 호출에 결과가 있을 때
  *   `response.create` 한 번으로 이어 간다.
+ *   `delegation: 'client'` 면 백엔드 모델 없이 위임을 앱이 받는다(`session.delegation.created`).
+ *   위임에는 할 일이 적혀 오지 않는다 — 할 일은 대화 그 자체다. 앱은 같은 `delegation_id` 로
+ *   `session.commentary.append`(말할 결과)·`session.thinking.append`(말하지 않을 맥락)를 넣어 답한다.
  * - **지침은 시작 뒤 못 바꾼다.** 덧붙이기만 된다(`session.instructions.append` 등, 각 500토큰).
  * - **출력은 실시간 속도의 연속 스트림이다.** 100ms 조각을 말하는 속도 그대로 보내고, 쉬는 동안에도
  *   무음 조각을 보낸다. 이 세션은 소리가 있는 구간(발화)만 통화로 흘려 보내고, 0.8초 넘게 조용하면
@@ -24,13 +27,13 @@ import { randomUUID } from 'node:crypto';
 
 import type { Logger } from 'pino';
 
-import type { CallSession } from '../../session.js';
+import type { CallSession, TransferOptions } from '../../session.js';
 import type { ToolRegistry } from '../../tool.js';
 import type { AudioRecorder } from '../../recorder.js';
 import type { Session } from '../base.js';
 import { BufferingCall, attachBuffered } from '../buffering-call.js';
 import type { SessionTelemetry } from '../../telemetry.js';
-import type { BuiltinTool } from '../../builtin-tool.js';
+import { BuiltinTool } from '../../builtin-tool.js';
 import { NOOP_LOGGER } from '../../logger.js';
 import {
   BUILTIN_TOOL_NAMES,
@@ -51,6 +54,9 @@ export type GPTLiveVoice =
   | 'stone'
   | 'vesper'
   | (string & {});
+
+/** 위임된 일을 누가 맡나. `responses`: OpenAI 백엔드 모델이 도구를 부른다. `client`: 앱이 받는다. */
+export type GPTLiveDelegationMode = 'responses' | 'client';
 
 export const GPT_LIVE_DEFAULT_URL = 'wss://api.openai.com/v1/live/sessions';
 export const GPT_LIVE_DEFAULT_MODEL = 'gpt-live-1.1';
@@ -96,6 +102,8 @@ export const GPT_LIVE_GREETING_DIRECTIVE =
   '이 통화를 처음 시작할 때 하는 첫 발화는 지침에 정해진 첫 인사입니다. 그 문구로 시작하고, ' +
   '다른 이야기는 하지 마십시오. 지침에 첫 인사가 없으면 짧게 인사하고 용건을 여쭤보십시오.';
 export const GPT_LIVE_GREETING_ASK = '지금 첫 인사를 하십시오.';
+/** client 위임 처리기가 예외로 끝났을 때 넣는 결과 — 모델이 결과를 기다린 채 남지 않게. */
+export const GPT_LIVE_DELEGATION_FAILED = '요청을 처리하지 못했습니다. 지금은 확인할 수 없다고 짧게 안내하십시오.';
 
 function dtmfInstruction(digits: string): string {
   // 이후 턴을 묶는 행동(「기다려라」 등)은 넣지 않는다 — instructions 는 세션 내내 남는다.
@@ -193,6 +201,135 @@ export class GPTLiveError extends Error {
   }
 }
 
+/** client 위임에서 음성 모델에 알리는 기본 기능. 할 일은 대화로 넘어가므로 앱이 무엇을 맡는지 한 줄로 알린다. */
+export const CLIENT_DELEGATION_CAPABILITY =
+  '업무 처리: 확인된 정보가 필요한 질문과, 실제로 처리해야 하는 요청을 맡는다.';
+/** client 위임에서도 앱이 GPTLiveDelegation.hangUp()·transfer() 로 실행할 수 있는 내장 기능. */
+const CLIENT_BUILTINS: BuiltinTool[] = [BuiltinTool.HANG_UP, BuiltinTool.TRANSFER_CALL];
+
+/** `GPTLiveDelegation.history` 한 줄. */
+export interface GPTLiveHistoryItem {
+  role: 'user' | 'assistant' | 'developer' | (string & {});
+  text: string;
+}
+
+/** `GPTLiveDelegation.transfer()` 옵션 — 내장 도구 `transfer_call` 이 받는 인자와 같다. */
+export type GPTLiveTransferOptions = Pick<
+  TransferOptions,
+  'destinationType' | 'mode' | 'afterTransfer' | 'whisper' | 'callerId' | 'callerIdMode' | 'timeout'
+>;
+
+/** @internal GPTLiveDelegation 이 세션에 닿는 통로. */
+interface DelegationHost {
+  call(): CallSession | null;
+  isCurrent(callToken: number): boolean;
+  generation(): number;
+  append(type: string, text: string, delegationId: string | null): void;
+  remember(note: string): void;
+  runBuiltin(name: string, args: Record<string, unknown>): Promise<string>;
+}
+
+/**
+ * `delegation: 'client'` 에서 음성 모델이 앱에 맡긴 일 하나.
+ *
+ * 할 일은 적혀 오지 않는다 — 대화가 곧 할 일이다. `transcript`(위임한 순간 발신자가 말하던 턴)와
+ * `history`(그 전까지의 대화)를 보고 처리한 뒤, 결과를 `appendCommentary()` 로 넣으면 음성 모델이
+ * 자기 말로 전한다. 같은 위임에 여러 번 넣을 수 있다(진행 상황 → 결과).
+ *
+ * ```ts
+ * const onDelegation = async (d: GPTLiveDelegation) => {
+ *   await d.appendCommentary('일정을 확인하고 있다고 알려 주십시오.');
+ *   const answer = await myAgent.run(d.transcript, d.history);
+ *   await d.appendCommentary(answer);
+ * };
+ * ```
+ */
+export class GPTLiveDelegation {
+  /** OpenAI 가 준 위임 ID. */
+  readonly id: string;
+  /** 위임한 순간 발신자가 말하던 턴(아직 `history` 에 들어가지 않은 말). 없으면 빈 문자열. */
+  readonly transcript: string;
+  /** 그 전까지의 대화(오래된 것부터). */
+  readonly history: GPTLiveHistoryItem[];
+  /** 통화가 끝나면(stop) abort 된다 — 오래 걸리는 처리를 멈출 때 쓴다. */
+  readonly signal: AbortSignal;
+
+  private readonly _host: DelegationHost;
+  private readonly _generation: number;
+  private readonly _callToken: number;
+
+  /** @internal */
+  constructor(
+    host: DelegationHost,
+    init: {
+      id: string;
+      transcript: string;
+      history: GPTLiveHistoryItem[];
+      generation: number;
+      callToken: number;
+      signal: AbortSignal;
+    },
+  ) {
+    this._host = host;
+    this.id = init.id;
+    this.transcript = init.transcript;
+    this.history = init.history;
+    this._generation = init.generation;
+    this._callToken = init.callToken;
+    this.signal = init.signal;
+  }
+
+  /** 지금 통화. 받기 전(prewarm)이면 null. */
+  get call(): CallSession | null {
+    return this._host.call();
+  }
+
+  /** 재연결로 세션이 바뀌면 옛 위임 ID 는 서비스가 거절한다 — ID 없이 넣으면 모델이 그냥 말한다. */
+  private get _liveId(): string | null {
+    return this._generation === this._host.generation() ? this.id : null;
+  }
+
+  /** 음성 모델이 자기 말로 한 번 전할 내용(결과·진행 상황). 500토큰까지. */
+  async appendCommentary(text: string): Promise<void> {
+    this._appendAs('session.commentary.append', '위임 결과', text);
+  }
+
+  /** 말하지 않고 알고만 있을 맥락. 이후 답에 반영된다. 500토큰까지. */
+  async appendThinking(text: string): Promise<void> {
+    this._appendAs('session.thinking.append', '위임 맥락', text);
+  }
+
+  /** 모델이 작별 인사를 마치고 발신자에게 다 들린 뒤 통화를 끊는다. */
+  async hangUp(): Promise<void> {
+    if (!this._host.isCurrent(this._callToken)) return;
+    await this._host.runBuiltin('hang_up', {});
+  }
+
+  /** 안내 말을 마친 뒤 통화를 넘긴다. 옵션은 내장 도구 `transfer_call` 과 같다. 도구 결과 글을 돌려준다. */
+  async transfer(to: string, opts: GPTLiveTransferOptions = {}): Promise<string> {
+    if (!this._host.isCurrent(this._callToken)) return '';
+    const args: Record<string, unknown> = { to };
+    if (opts.destinationType !== undefined) args['destination_type'] = opts.destinationType;
+    if (opts.mode !== undefined) args['mode'] = opts.mode;
+    if (opts.afterTransfer !== undefined) args['after_transfer'] = opts.afterTransfer;
+    if (opts.whisper !== undefined) args['whisper'] = opts.whisper;
+    if (opts.callerId !== undefined) args['caller_id'] = opts.callerId;
+    if (opts.callerIdMode !== undefined) args['caller_id_mode'] = opts.callerIdMode;
+    if (opts.timeout !== undefined) args['timeout'] = opts.timeout;
+    return this._host.runBuiltin('transfer_call', args);
+  }
+
+  private _appendAs(type: string, label: string, text: string): void {
+    // 끝난 통화의 위임 — 같은 객체가 다음 통화를 받고 있으면 그 통화에 섞이면 안 된다.
+    if (!this._host.isCurrent(this._callToken)) return;
+    this._host.remember(toolResultNote(label, text));
+    this._host.append(type, text, this._liveId);
+  }
+}
+
+/** `delegation: 'client'` 의 위임 처리기. */
+export type GPTLiveDelegationHandler = (delegation: GPTLiveDelegation) => Promise<void> | void;
+
 export interface GPTLiveOptions {
   /** OpenAI API key. 생략하면 OPENAI_API_KEY. */
   apiKey?: string;
@@ -216,11 +353,20 @@ export interface GPTLiveOptions {
   maxReconnects?: number;
   /** GPT-Live WebSocket 주소(프록시·리전 엔드포인트용). */
   url?: string;
+  /**
+   * 위임된 일을 누가 맡나. `responses`(기본)는 OpenAI 백엔드 모델이 도구를 부르고,
+   * `client` 는 `onDelegation` 이 받는다(`backend*` 설정은 쓰지 않는다).
+   */
+  delegation?: GPTLiveDelegationMode;
+  /** `delegation: 'client'` 의 위임 처리기. 위임마다 따로 돈다. */
+  onDelegation?: GPTLiveDelegationHandler;
 }
 
 /** GPTLive 텔레메트리 — 통화가 끝난 뒤 `usage`·`backend` 에 음성 초와 백엔드 토큰이 남는다. */
 export interface GPTLiveTelemetry extends SessionTelemetry {
-  backend: { model: string; tokens: Record<string, BackendTokens> };
+  delegation: GPTLiveDelegationMode;
+  /** `model` 은 client 위임이면 null(백엔드 모델을 쓰지 않는다). */
+  backend: { model: string | null; tokens: Record<string, BackendTokens> };
   usage: { voiceSeconds: number; reconnects: number };
 }
 
@@ -251,6 +397,8 @@ export class GPTLive implements Session {
   private readonly _delegationPolicy: boolean;
   private readonly _maxReconnects: number;
   private readonly _url: string;
+  private readonly _delegation: GPTLiveDelegationMode;
+  private readonly _onDelegation: GPTLiveDelegationHandler | undefined;
 
   private _log: Logger = NOOP_LOGGER;
   private _tools: ToolRegistry | null = null;
@@ -289,8 +437,20 @@ export class GPTLive implements Session {
   private _voiceSecondsCurrent = 0;
   private _backendUsage: Record<string, BackendTokens> = {};
   private _sentToolNames: string[] | null = null;
+  /** client 위임 처리기 — 통화가 끝나면 abort 한다. */
+  private _delegationAbort = new AbortController();
 
   constructor(options: GPTLiveOptions = {}) {
+    const delegation = options.delegation ?? 'responses';
+    if (delegation !== 'responses' && delegation !== 'client') {
+      throw new Error(`delegation must be 'responses' or 'client', got ${JSON.stringify(delegation)}`);
+    }
+    if (delegation === 'client' && !options.onDelegation) {
+      throw new Error("delegation: 'client' requires onDelegation");
+    }
+    if (delegation === 'responses' && options.onDelegation) {
+      throw new Error("onDelegation is only used with delegation: 'client'");
+    }
     this._apiKey = options.apiKey ?? process.env['OPENAI_API_KEY'] ?? '';
     if (!this._apiKey) {
       throw new Error('OpenAI API key is required. Set OPENAI_API_KEY env var or pass apiKey option.');
@@ -306,6 +466,8 @@ export class GPTLive implements Session {
     this._delegationPolicy = options.delegationPolicy ?? true;
     this._maxReconnects = Math.max(0, options.maxReconnects ?? 3);
     this._url = options.url ?? GPT_LIVE_DEFAULT_URL;
+    this._delegation = delegation;
+    this._onDelegation = options.onDelegation;
   }
 
   // ── ClawOpsAgent 가 부르는 setter ──
@@ -352,7 +514,11 @@ export class GPTLive implements Session {
       toolCount: this._tools?.size ?? 0,
       mcpServerCount: 0,
       builtinTools: [],
-      backend: { model: this._backendModel, tokens: structuredClone(this._backendUsage) },
+      delegation: this._delegation,
+      backend: {
+        model: this._delegation === 'responses' ? this._backendModel : null,
+        tokens: structuredClone(this._backendUsage),
+      },
       usage: { voiceSeconds: this._voiceSecondsDone + this._voiceSecondsCurrent, reconnects: this._reconnects },
     };
   }
@@ -360,6 +526,7 @@ export class GPTLive implements Session {
   // ── 설정 조립 ──
 
   private _toolSchemas(): Array<Record<string, unknown>> {
+    if (this._delegation === 'client') return []; // 도구를 부를 백엔드가 없다
     const schemas: Array<Record<string, unknown>> = this._tools
       ? this._tools.toOpenAITools().map((t) => ({ type: 'function' as const, ...t.function }))
       : [];
@@ -367,9 +534,30 @@ export class GPTLive implements Session {
     return schemas;
   }
 
+  /** client 위임엔 도구 채널이 없다 — 등록된 도구가 조용히 영영 안 불리지 않게 시작을 막는다. */
+  private _checkClientTools(): void {
+    if (this._delegation !== 'client') return;
+    const names = (this._tools?.toOpenAITools() ?? []).map((t) => t.function.name);
+    if (names.length > 0) {
+      throw new GPTLiveError(
+        `delegation: 'client' 에는 도구를 부를 백엔드가 없어 ${JSON.stringify(names)} 이(가) 불리지 않는다. ` +
+          '도구 등록(agent.tool()·MCP)을 빼고 onDelegation 에서 직접 처리하거나, ' +
+          "delegation: 'responses' 로 백엔드 모델이 도구를 부르게 하라.",
+      );
+    }
+  }
+
   private _voiceInstructions(schemas: Array<Record<string, unknown>>): string {
     const base = (this._systemPrompt ?? '').trim();
     if (!this._delegationPolicy) return base;
+    if (this._delegation === 'client') {
+      const caps = [CLIENT_DELEGATION_CAPABILITY];
+      for (const t of CLIENT_BUILTINS) {
+        if (this._builtinTools === null || this._builtinTools.has(t)) caps.push(BUILTIN_CAPABILITIES[t]!);
+      }
+      const policy = gptLiveDelegationPolicy(caps);
+      return base ? `${base}\n\n${policy}` : policy;
+    }
     const caps = ['복잡한 판단: 여러 조건을 따져야 하는 질문을 정리한다.'];
     for (const s of schemas) {
       const name = String(s['name']);
@@ -413,7 +601,10 @@ export class GPTLive implements Session {
       model: this._model,
       instructions: this._voiceInstructions(schemas),
       audio: { format: { type: 'audio/pcmu', rate: 8000 }, output: { voice: this._voice } },
-      delegation: { type: 'responses', responses: this._responsesConfig(schemas) },
+      delegation:
+        this._delegation === 'client'
+          ? { type: 'client' }
+          : { type: 'responses', responses: this._responsesConfig(schemas) },
     };
     if (items.length > 0) session['input'] = items;
     return { type: 'session.start', event_id: eventId('session_start'), session };
@@ -424,6 +615,7 @@ export class GPTLive implements Session {
   /** GPT-Live 세션을 열고(session.started 까지) 첫 인사를 요청한다. */
   async prewarm(tools?: ToolRegistry): Promise<void> {
     if (tools) this._tools = tools;
+    this._checkClientTools();
     this._resetCallState();
     this._call = new BufferingCall();
     await this._connect(true);
@@ -455,6 +647,8 @@ export class GPTLive implements Session {
     this._prevChunk = null;
     this._outRemainder = Buffer.alloc(0);
     this._lastInputAt = 0;
+    this._delegationAbort.abort();
+    this._delegationAbort = new AbortController();
   }
 
   /** prewarm 된 세션에 실제 통화를 붙이고 쌓아 둔 음성을 흘려 보낸다. */
@@ -495,6 +689,8 @@ export class GPTLive implements Session {
   async stop(): Promise<void> {
     this._stopping = true;
     this._callToken++;
+    // 돌던 위임 처리기를 멈춘다 — 끝난 통화엔 답을 넣지 않는다(토큰으로도 막힌다).
+    this._delegationAbort.abort();
     this._stopSilencePump();
     this._startWaiter?.reject(new GPTLiveError('GPT-Live 세션이 시작 전에 닫혔다'));
     this._startWaiter = null;
@@ -624,6 +820,15 @@ export class GPTLive implements Session {
 
   /** prewarm 뒤 도구(MCP 등)가 바뀌었으면 백엔드 도구를 갱신한다. */
   private _resyncTools(): void {
+    if (this._delegation === 'client') {
+      try {
+        this._checkClientTools();
+      } catch (err) {
+        // 통화는 이미 열렸다 — 끊지 않고 알린다.
+        this._log.error({ err }, err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
     const schemas = this._toolSchemas();
     const names = schemas.map((s) => String(s['name'] ?? ''));
     const prev = this._sentToolNames;
@@ -733,6 +938,9 @@ export class GPTLive implements Session {
         break;
       case 'response.event':
         this._onResponseEvent(event);
+        break;
+      case 'session.delegation.created':
+        this._onDelegationCreated(event);
         break;
       case 'session.started': {
         const session = (event['session'] ?? {}) as Record<string, unknown>;
@@ -929,19 +1137,77 @@ export class GPTLive implements Session {
     for (const calls of this._running.values()) calls.delete(callId);
   }
 
+  /**
+   * 내장 도구 실행. 끊기·전환은 모델이 말을 마치고 발신자에게 다 들린 뒤에 한다.
+   * 백엔드 도구 경로와 client 위임(`GPTLiveDelegation.hangUp()`·`transfer()`)이 함께 쓴다.
+   */
+  private async _runBuiltin(name: string, args: Record<string, unknown>): Promise<string | typeof HUNG_UP> {
+    const call = this._call;
+    if (!call || call instanceof BufferingCall) return CALL_NOT_READY_RESULT;
+    call.recordToolCall();
+    if (name === 'hang_up' || name === 'transfer_call') await this._waitAgentQuiet();
+    const result = await executeBuiltinTool(name, args, call);
+    if (name === 'hang_up') {
+      this._log.info('GPT-Live hang_up: 발화 종료 뒤 끊었다');
+      return HUNG_UP;
+    }
+    return result ?? '';
+  }
+
+  // ── client 위임 ──
+
+  private _onDelegationCreated(event: Record<string, unknown>): void {
+    const info = (event['delegation'] ?? {}) as Record<string, unknown>;
+    const target = info['target'];
+    // responses 위임의 알림 — 일은 response.event 로 온다.
+    if (this._delegation !== 'client' || (target !== undefined && target !== null && target !== 'client')) return;
+    const dId = info['id'];
+    if (!dId) {
+      this._log.warn('GPT-Live 위임에 id 가 없어 답할 수 없다');
+      return;
+    }
+    const token = this._callToken;
+    const host: DelegationHost = {
+      call: () => (this._call && !(this._call instanceof BufferingCall) ? this._call : null),
+      isCurrent: (t) => t === this._callToken && !this._stopping,
+      generation: () => this._generation,
+      append: (type, text, id) => this._append(type, text, id),
+      remember: (note) => {
+        this._history.push(['developer', note]);
+      },
+      runBuiltin: async (name, args) => {
+        const r = await this._runBuiltin(name, args);
+        return r === HUNG_UP ? '' : r;
+      },
+    };
+    const delegation = new GPTLiveDelegation(host, {
+      id: String(dId),
+      transcript: (this._speech.get('user')?.text ?? '').trim(),
+      history: this._history.map(([role, text]) => ({ role, text })),
+      generation: this._generation,
+      callToken: token,
+      signal: this._delegationAbort.signal,
+    });
+    this._log.info('GPT-Live 위임(client): %s', delegation.id);
+    void this._runDelegation(delegation);
+  }
+
+  private async _runDelegation(delegation: GPTLiveDelegation): Promise<void> {
+    const handler = this._onDelegation;
+    if (!handler) return;
+    try {
+      await handler(delegation);
+    } catch (err) {
+      if (delegation.signal.aborted) return; // 통화가 끝나 멈춘 처리기
+      // 답 없는 위임은 모델이 결과를 기다린 채 남는다.
+      this._log.error({ err }, 'GPT-Live 위임 처리기 실패(%s)', delegation.id);
+      await delegation.appendCommentary(GPT_LIVE_DELEGATION_FAILED);
+    }
+  }
+
   private async _executeTool(name: string, args: Record<string, unknown>): Promise<string | typeof HUNG_UP> {
     const call = this._call;
-    if (BUILTIN_TOOL_NAMES.has(name)) {
-      if (!call || call instanceof BufferingCall) return CALL_NOT_READY_RESULT;
-      call.recordToolCall();
-      if (name === 'hang_up' || name === 'transfer_call') await this._waitAgentQuiet();
-      const result = await executeBuiltinTool(name, args, call);
-      if (name === 'hang_up') {
-        this._log.info('GPT-Live hang_up: 발화 종료 뒤 끊었다');
-        return HUNG_UP;
-      }
-      return result ?? '';
-    }
+    if (BUILTIN_TOOL_NAMES.has(name)) return this._runBuiltin(name, args);
     if (!this._tools || !this._tools.has(name)) {
       this._log.error('Unknown tool: %s', name);
       return JSON.stringify({ error: `Unknown tool: ${name}` });
@@ -982,7 +1248,7 @@ class FatalError extends Error {}
 
 const HUNG_UP = Symbol('hung_up');
 
-/** 재연결 때 다시 실을 도구 결과. 외부 데이터라 지시 권한을 갖지 않게 데이터로 감싸고 길이를 묶는다. */
+/** 재연결 때 다시 실을 도구·위임 결과. 외부 데이터라 지시 권한을 갖지 않게 데이터로 감싸고 길이를 묶는다. */
 function toolResultNote(name: string, output: string): string {
   const body = output.length <= MAX_TOOL_RESULT_CHARS ? output : `${output.slice(0, MAX_TOOL_RESULT_CHARS)}…(생략)`;
   // 경계는 매번 새 무작위 토큰 — 결과 안에 경계 문자열을 넣어 감싼 구간을 빠져나올 수 없게.
