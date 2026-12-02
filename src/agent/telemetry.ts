@@ -26,7 +26,8 @@ export interface SessionTelemetry {
   stt: ProviderInfo | null;
   tts: ProviderInfo | null;
   voice: string | null;
-  language: string;
+  /** 언어 설정이 없는 세션(GPT-Live)은 null. */
+  language: string | null;
   greetingEnabled: boolean;
   recordingEnabled: boolean;
   toolCount: number;

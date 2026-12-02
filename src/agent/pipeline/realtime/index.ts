@@ -12,3 +12,13 @@ export {
   isExtendedThinkingModel,
   GEMINI_TOOL_BEHAVIORS,
 } from './gemini-realtime.js';
+
+export {
+  GPTLive,
+  GPTLiveError,
+  GPT_LIVE_DEFAULT_MODEL,
+  GPT_LIVE_DEFAULT_VOICE,
+  GPT_LIVE_DEFAULT_BACKEND_MODEL,
+  ulawRms,
+} from './gpt-live.js';
+export type { GPTLiveOptions, GPTLiveModel, GPTLiveVoice, GPTLiveTelemetry, BackendTokens } from './gpt-live.js';

@@ -150,6 +150,8 @@ export class CallSession {
   /** @internal */ _sendMark: ((name: string) => void) | null = null;
   /** @internal */ _waitForMark: ((name: string, timeoutMs: number) => Promise<void>) | null = null;
   /** @internal */ _flushTransport: (() => Promise<void>) | null = null;
+  /** @internal 통화 서버에 재생 프로파일(`live` 등)을 알린다. GPTLive 가 쓴다. */
+  /** @internal */ _sendPlayoutProfile: ((profile: string) => void) | null = null;
   /**
    * @internal 지금까지 보낸 오디오가 다 재생될 때까지 기다린다(`MediaWebSocket.waitPlayedOut`).
    * `collectDtmf` 가 안내 재생이 끝난 뒤부터 대기를 세는 데 쓴다. 없으면 바로 센다(종전 동작).
