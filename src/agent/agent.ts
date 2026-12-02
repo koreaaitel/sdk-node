@@ -1675,6 +1675,7 @@ export class ClawOpsAgent {
         session._waitForMark = (name: string, timeoutMs: number) => mediaWs.waitForMark(name, timeoutMs);
         session._flushTransport = () => mediaWs.flush();
         session._waitPlayedOut = (timeoutMs: number, signal?: AbortSignal) => mediaWs.waitPlayedOut(timeoutMs, signal);
+        session._sendPlayoutProfile = (profile: string) => mediaWs.sendPlayoutProfile(profile);
 
         const sessionHandler = this._session;
 

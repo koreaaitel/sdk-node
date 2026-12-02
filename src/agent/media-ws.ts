@@ -228,6 +228,17 @@ export class MediaWebSocket {
     }
   }
 
+  /**
+   * 통화 서버에 이 통화의 재생 프로파일을 알린다(`{"event":"playout"}`).
+   * `live` = GPT-Live 처럼 출력을 실시간 속도로 보내는 모델용 — 서버가 쉬는 구간을 조금씩 늘려 재생
+   * 버퍼를 다시 채운다. 이 이벤트를 모르는 서버는 무시한다.
+   */
+  sendPlayoutProfile(profile: string): void {
+    if (this._ws && this._ws.readyState === 1) {
+      this._ws.send(JSON.stringify({ event: 'playout', playout: { profile } }));
+    }
+  }
+
   /** Send a mark event. */
   sendMark(name: string): void {
     if (this._ws && this._ws.readyState === 1) {
