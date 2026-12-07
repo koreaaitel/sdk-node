@@ -8,12 +8,13 @@ import type { KAT } from '../client.js';
 import { mapWithConcurrency, DEFAULT_CONCURRENCY } from './_concurrency.js';
 import { katType, normalizePhone, upperType } from './_message-type.js';
 import { deliverFallback } from './_fallback.js';
+import { resolveKATClient, type KATClientOption } from './_client-option.js';
 import { SolapiBridgeError } from '../error.js';
 import { type FallbackSource, type FallbackText, type SolapiMessage } from './fallback-text.js';
 import {
   sweepFailedAlimtalk,
   FALLBACK_MARKER_FIELD,
-  LEGACY_FALLBACK_MARKER_FIELD,
+  KAT_FALLBACK_MARKER_FIELD,
   FALLBACK_MARKER_VALUE,
   type SweepCursor,
   type SweepOptions,
@@ -32,7 +33,7 @@ export {
   sweepFailedAlimtalk,
   RECOMMENDED_EXCLUDED_CODES,
   FALLBACK_MARKER_FIELD,
-  LEGACY_FALLBACK_MARKER_FIELD,
+  KAT_FALLBACK_MARKER_FIELD,
   hasFallbackMarker,
   type SweepCursor,
   type SweepOptions,
@@ -87,8 +88,32 @@ const hasVendorOptions = (message: SolapiMessage): boolean =>
 const recipientsOf = (to: string | readonly string[]): readonly string[] =>
   Array.isArray(to) ? to : [to as string];
 
-/** 우리가 접수하지 못한 건임을 알리는 코드. 솔라피 코드 체계와 겹치지 않는다 */
-export const KAT_FAILURE_STATUS_CODE = 'KAT';
+/**
+ * 우리가 접수하지 못한 건임을 알리는 코드. 솔라피 코드 체계와 겹치지 않는다.
+ *
+ * 값은 0.x 와 같은 `'CLAWOPS'` 다. `failed.statusCode === 'CLAWOPS'` 로 가리던 코드가 1.0 에서도
+ * 그대로 맞아야 해서 이름만 바꾸고 값은 두었다. 가릴 때는 `isKATFailure()` 를 쓰면 된다.
+ */
+export const KAT_FAILURE_STATUS_CODE = 'CLAWOPS';
+/** @deprecated `KAT_FAILURE_STATUS_CODE` 로 바뀜, 계속 동작(같은 값 `'CLAWOPS'`) */
+export const CLAWOPS_FAILURE_STATUS_CODE = KAT_FAILURE_STATUS_CODE;
+
+/** SDK 가 만든 실패 항목의 `statusCode` 로 인정하는 값. 실제로 내보내는 값은 `'CLAWOPS'` 하나다 */
+const OUR_FAILURE_STATUS_CODES: ReadonlySet<string> = new Set([KAT_FAILURE_STATUS_CODE, 'KAT']);
+
+/**
+ * 실패 항목이 솔라피가 아니라 SDK(KAT 쪽 접수 실패)에서 온 것인지 가린다.
+ * `'CLAWOPS'`(실제 값)와 `'KAT'` 을 모두 인정한다.
+ */
+export function isKATFailure(failed: { statusCode?: string | null } | null | undefined): boolean {
+  return typeof failed?.statusCode === 'string' && OUR_FAILURE_STATUS_CODES.has(failed.statusCode);
+}
+
+/**
+ * SDK 가 만든 `groupId` 접두어. 0.x 와 같은 `CLAWOPS-` 다 — 솔라피 그룹이 아니라
+ * `getGroupMessages` 로 조회되지 않으므로 이 접두어로 구분한다.
+ */
+export const KAT_GROUP_ID_PREFIX = 'CLAWOPS-';
 
 export interface FallbackEvent {
   to: string;
@@ -189,9 +214,7 @@ function normalizeFallback(config: FallbackConfig | undefined): EnabledFallback 
   return config;
 }
 
-export interface KATMessageServiceOptions {
-  /** KAT 클라이언트 */
-  kat: KAT;
+interface MessageServiceCommonOptions {
   /** 문자 기본 발신번호. KAT 에 등록된 번호여야 한다 */
   from: string;
   /** 알림톡·RCS 등을 계속 쓸 때 넘긴다. 없으면 문자 전용 모드 */
@@ -204,6 +227,12 @@ export interface KATMessageServiceOptions {
   /** 동시에 띄우는 KAT 요청 수. 기본 10 */
   concurrency?: number;
 }
+
+/** `kat`(0.x 키 `clawops` 도 받는다) + 발송 설정 */
+export type KATMessageServiceOptions = MessageServiceCommonOptions & KATClientOption;
+
+/** 클라이언트를 하나로 정한 뒤의 내부 옵션 */
+type ResolvedOptions = MessageServiceCommonOptions & { kat: KAT };
 
 /** solapi 는 send 만 노출하고 나머지는 감춘 문자 전용 서비스 */
 export type KATTextOnlyService = Pick<SolapiMessageService, 'send'>;
@@ -289,7 +318,7 @@ function makeGroupInfo(
     masterAccountId: null,
     apiVersion: '4',
     // 솔라피 그룹이 아니므로 getGroupMessages 로 조회되지 않는다. 접두사로 구분한다
-    groupId: `KAT-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
+    groupId: `${KAT_GROUP_ID_PREFIX}${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
     price: {},
     dateCreated: now,
     dateUpdated: now,
@@ -377,11 +406,11 @@ function buildPlans(messages: readonly SolapiMessage[], fallbackEnabled: boolean
       return { outgoing: message, source: message };
     }
     const fields = message.customFields ?? {};
-    // 새 키로 심는다. 다만 고객이 이전 키를 이미 넣어 왔으면 그 자리를 그대로 쓴다 —
-    // 키를 하나 더 늘려 10개 한도에 걸리거나 마커가 두 벌이 되지 않게
+    // 0.x 와 같은 키(clawopsFallback)로 심는다. 다만 고객이 KAT 키를 이미 넣어 왔으면 그 자리를
+    // 그대로 쓴다 — 키를 하나 더 늘려 10개 한도에 걸리거나 마커가 두 벌이 되지 않게
     const markerField =
-      LEGACY_FALLBACK_MARKER_FIELD in fields && !(FALLBACK_MARKER_FIELD in fields)
-        ? LEGACY_FALLBACK_MARKER_FIELD
+      KAT_FALLBACK_MARKER_FIELD in fields && !(FALLBACK_MARKER_FIELD in fields)
+        ? KAT_FALLBACK_MARKER_FIELD
         : FALLBACK_MARKER_FIELD;
     const canMark = markerField in fields || Object.keys(fields).length < 10;
     if (!canMark) return { outgoing: message, source: message };
@@ -437,7 +466,7 @@ function matchFailures(
 }
 
 function makeSend(
-  options: KATMessageServiceOptions,
+  options: ResolvedOptions,
   fallbackConfig: EnabledFallback | undefined,
   templateCache: Map<string, Promise<string | undefined>>,
 ): SolapiMessageService['send'] {
@@ -635,7 +664,7 @@ const PROCESSED_LIMIT = 10_000;
  * 종료되지 않는 일은 없어야 한다.
  */
 function startSweepLoop(
-  options: KATMessageServiceOptions,
+  options: ResolvedOptions,
   sweep: EnabledFallback & { mode: 'sweep' },
   solapi: SolapiMessageService,
   templateCache: Map<string, Promise<string | undefined>>,
@@ -687,7 +716,8 @@ function startSweepLoop(
   timer.unref?.();
 }
 
-function create(options: KATMessageServiceOptions): SolapiMessageService {
+function create(input: KATMessageServiceOptions): SolapiMessageService {
+  const options: ResolvedOptions = { ...input, kat: resolveKATClient(input, 'KATMessageService') };
   const fallbackConfig = normalizeFallback(options.fallback);
   const templateCache = new Map<string, Promise<string | undefined>>();
   const send = makeSend(options, fallbackConfig, templateCache);
@@ -735,11 +765,9 @@ function create(options: KATMessageServiceOptions): SolapiMessageService {
   return new Proxy((solapi ?? {}) as SolapiMessageService, handler);
 }
 
-interface KATMessageServiceConstructor {
+export interface KATMessageServiceConstructor {
   /** solapi 를 넘기면 SolapiMessageService 와 완전히 동일한 타입 */
-  new (
-    options: KATMessageServiceOptions & { solapi: SolapiMessageService },
-  ): SolapiMessageService;
+  new (options: KATMessageServiceOptions & { solapi: SolapiMessageService }): SolapiMessageService;
   /** 안 넘기면 문자 전용. 솔라피 기능은 타입에 나타나지 않는다 */
   new (options: KATMessageServiceOptions & { solapi?: undefined }): KATTextOnlyService;
   /** 있는지 런타임에만 아는 경우. 두 경우 모두에서 안전한 문자 전용 타입을 준다 */
@@ -751,9 +779,17 @@ interface KATMessageServiceConstructor {
  *
  * `new` 의 결과 타입은 `SolapiMessageService` 그 자체라 기존 코드의 타입 자리에 그대로 들어간다.
  */
-export const KATMessageService = function (
-  this: unknown,
-  options: KATMessageServiceOptions,
-) {
+export const KATMessageService = function (this: unknown, options: KATMessageServiceOptions) {
   return create(options);
 } as unknown as KATMessageServiceConstructor;
+
+// ── 0.x 이름. 같은 객체를 옛 이름으로 다시 내보낸다 — 옛 코드는 바꾸지 않아도 동작한다 ──
+
+/** @deprecated `KATMessageService` 로 바뀜, 계속 동작(같은 생성자). 옵션 키 `clawops` 도 그대로 받는다 */
+export const ClawOpsMessageService = KATMessageService;
+/** @deprecated `KATMessageServiceOptions` 로 바뀜, 계속 동작 */
+export type ClawOpsMessageServiceOptions = KATMessageServiceOptions;
+/** @deprecated `KATMessageServiceConstructor` 로 바뀜, 계속 동작 */
+export type ClawOpsMessageServiceConstructor = KATMessageServiceConstructor;
+/** @deprecated `KATTextOnlyService` 로 바뀜, 계속 동작 */
+export type ClawOpsTextOnlyService = KATTextOnlyService;

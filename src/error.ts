@@ -82,7 +82,8 @@ export type KATErrorCode =
 export class KATError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'KATError';
+    // 0.x 와 같은 이름 — `err.name === 'ClawOpsError'` 로 가리던 코드가 계속 동작한다
+    this.name = 'ClawOpsError';
   }
 }
 

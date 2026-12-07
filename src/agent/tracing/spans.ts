@@ -38,7 +38,7 @@ async function getTracer(): Promise<Tracer | null> {
     const otel = await import('@opentelemetry/api');
     const provider = config.tracerProvider ?? otel.trace.getTracerProvider();
     _tracer = (provider as { getTracer: (name: string, version?: string) => Tracer }).getTracer(
-      config.serviceName ?? 'kat-agent',
+      config.serviceName ?? 'clawops-agent',
       '1.0.0',
     );
     return _tracer;

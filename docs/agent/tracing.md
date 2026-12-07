@@ -39,7 +39,7 @@ const agent = new KATAgent({
 | 옵션 | 타입 | 기본값 | 설명 |
 |------|------|--------|------|
 | `enabled` | `boolean` | `true` | Tracing 활성화 여부 |
-| `serviceName` | `string` | `"kat-agent"` | OTEL 서비스 이름 |
+| `serviceName` | `string` | `"clawops-agent"` | OTEL 서비스 이름 (0.x 와 같은 값 — 기존 대시보드가 그대로 맞습니다) |
 
 ## Span 구조
 

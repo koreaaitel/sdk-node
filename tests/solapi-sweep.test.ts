@@ -8,7 +8,7 @@ import {
 } from '../src/solapi/index.js';
 
 const FROM = '07052753934';
-const MARKER = { katFallback: '1' };
+const MARKER = { clawopsFallback: '1' };
 
 function kat(seen: Array<Record<string, unknown>>) {
   return new KAT({
@@ -91,13 +91,13 @@ const row = (over: Partial<Row> & Pick<Row, 'messageId' | 'statusCode'>): Row =>
 });
 
 describe('sweepFailedAlimtalk — 무엇을 집는가', () => {
-  it('이전 마커(clawopsFallback)로 보낸 건도 집는다 — 1.0 이전에 보낸 메시지', async () => {
+  it('KAT 마커 키(katFallback)로 심긴 건도 집는다', async () => {
     const seen: Array<Record<string, unknown>> = [];
     const { service } = solapiStub([
       row({
         messageId: 'MK1',
         statusCode: '3104',
-        customFields: { clawopsFallback: '1' },
+        customFields: { katFallback: '1' },
         text: '주문이 접수되었습니다',
       }),
     ]);
@@ -108,7 +108,7 @@ describe('sweepFailedAlimtalk — 무엇을 집는가', () => {
     expect(result.sent).toBe(1);
   });
 
-  it('새 마커와 이전 마커가 둘 다 있어도 한 번만 보낸다', async () => {
+  it('두 마커 키가 둘 다 있어도 한 번만 보낸다', async () => {
     const seen: Array<Record<string, unknown>> = [];
     const { service } = solapiStub([
       row({
@@ -680,5 +680,37 @@ describe('sweepFailedAlimtalk — 조용히 틀리지 않는다', () => {
 
     expect(result.blocked).toBe(1);
     expect(blocked[0]!.reason).toBe('no_template_content');
+  });
+});
+
+describe('sweepFailedAlimtalk — 0.x 옵션 키', () => {
+  it('옛 키 clawops 로 클라이언트를 넘겨도 그대로 보낸다', async () => {
+    const seen: Array<Record<string, unknown>> = [];
+    const { service } = solapiStub([
+      row({ messageId: 'MK1', statusCode: '3104', text: '주문이 접수되었습니다' }),
+    ]);
+
+    const result = await sweepFailedAlimtalk({ clawops: kat(seen), solapi: service, from: FROM });
+
+    expect(seen).toHaveLength(1);
+    expect(result.sent).toBe(1);
+  });
+
+  it('kat 과 clawops 를 둘 다 주면 kat 을 쓴다', async () => {
+    const viaKat: Array<Record<string, unknown>> = [];
+    const viaLegacy: Array<Record<string, unknown>> = [];
+    const { service } = solapiStub([
+      row({ messageId: 'MK1', statusCode: '3104', text: '주문이 접수되었습니다' }),
+    ]);
+
+    await sweepFailedAlimtalk({
+      kat: kat(viaKat),
+      clawops: kat(viaLegacy),
+      solapi: service,
+      from: FROM,
+    });
+
+    expect(viaKat).toHaveLength(1);
+    expect(viaLegacy).toHaveLength(0);
   });
 });

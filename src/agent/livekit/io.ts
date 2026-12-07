@@ -67,6 +67,10 @@ export interface KATAudioOutputInstance {
 export interface KATIO {
   KATAudioInput: new (profile?: MediaProfile) => KATAudioInputInstance;
   KATAudioOutput: new (call: AudioSink, profile?: MediaProfile) => KATAudioOutputInstance;
+  /** @deprecated `KATAudioInput` 으로 바뀜, 계속 동작(같은 클래스) */
+  ClawOpsAudioInput: new (profile?: MediaProfile) => KATAudioInputInstance;
+  /** @deprecated `KATAudioOutput` 으로 바뀜, 계속 동작(같은 클래스) */
+  ClawOpsAudioOutput: new (call: AudioSink, profile?: MediaProfile) => KATAudioOutputInstance;
 }
 
 /** 외부 resolve 를 노출하는 1회성 Deferred (agents-js 의 non-exported `Future` 대응). */
@@ -395,6 +399,12 @@ export async function loadKATIO(): Promise<KATIO> {
     }
   }
 
-  _cached = { KATAudioInput, KATAudioOutput };
+  // 0.x 코드는 `const { ClawOpsAudioInput, ClawOpsAudioOutput } = await loadClawOpsIO()` 로 꺼낸다
+  _cached = {
+    KATAudioInput,
+    KATAudioOutput,
+    ClawOpsAudioInput: KATAudioInput,
+    ClawOpsAudioOutput: KATAudioOutput,
+  };
   return _cached;
 }

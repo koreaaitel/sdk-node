@@ -2,14 +2,15 @@
  * Logger factory for the KAT agent module.
  *
  * Provides a 2-level hierarchy matching the Python SDK:
- * - kat.agent        (core: agent, session, control-ws, media-ws, recorder, mcp, realtime)
- * - kat.agent.pipeline (pipeline: pipeline-session, stt, tts)
+ * - clawops.agent        (core: agent, session, control-ws, media-ws, recorder, mcp, realtime)
+ * - clawops.agent.pipeline (pipeline: pipeline-session, stt, tts)
  */
 
 import pino from 'pino';
 import type { Logger } from 'pino';
 
-const DEFAULT_LOGGER = pino({ name: 'kat.agent' });
+// 로거 이름은 0.x 와 같다 — 로그 수집기의 필터가 이 이름에 걸려 있을 수 있다
+const DEFAULT_LOGGER = pino({ name: 'clawops.agent' });
 
 /** A silent logger that discards all output. */
 export const NOOP_LOGGER = pino({ level: 'silent' });

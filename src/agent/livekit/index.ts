@@ -32,3 +32,6 @@ export type {
   KATAudioInputInstance,
   KATAudioOutputInstance,
 } from './io.js';
+
+// 0.x 이름 — 같은 객체, 계속 동작한다
+export * from './legacy-names.js';

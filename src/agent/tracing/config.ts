@@ -5,7 +5,7 @@
 export interface TracingConfig {
   /** Whether tracing is enabled. Default: false */
   enabled: boolean;
-  /** Service name for traces. Default: 'kat-agent' */
+  /** Service name for traces. Default: 'clawops-agent' */
   serviceName?: string;
   /**
    * Optional TracerProvider instance from @opentelemetry/api.
@@ -16,7 +16,8 @@ export interface TracingConfig {
 
 const DEFAULT_CONFIG: TracingConfig = {
   enabled: false,
-  serviceName: 'kat-agent',
+  // 0.x 와 같은 값 — 서비스 이름으로 거른 대시보드가 깨지지 않게
+  serviceName: 'clawops-agent',
 };
 
 let _currentConfig: TracingConfig = { ...DEFAULT_CONFIG };

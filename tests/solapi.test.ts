@@ -3,7 +3,16 @@ import { Schema } from 'effect';
 import { detailGroupMessageResponseSchema } from 'solapi';
 import type { SolapiMessageService, DetailGroupMessageResponse } from 'solapi';
 import { KAT } from '../src/client.js';
-import { KATMessageService, SolapiBridgeError } from '../src/solapi/index.js';
+import {
+  KATMessageService,
+  SolapiBridgeError,
+  ClawOpsMessageService,
+  CLAWOPS_FAILURE_STATUS_CODE,
+  KAT_FAILURE_STATUS_CODE,
+  KAT_GROUP_ID_PREFIX,
+  isKATFailure,
+  type ClawOpsMessageServiceOptions,
+} from '../src/solapi/index.js';
 import { KATError } from '../src/error.js';
 import { render, leftovers, resolveFallbackText } from '../src/solapi/fallback-text.js';
 import { katType, euckrByteLength } from '../src/solapi/_message-type.js';
@@ -674,7 +683,7 @@ describe('전화번호 정규화와 실패 짝짓기', () => {
 
     expect(response.messageList).toHaveLength(2);
     expect(response.failedMessageList).toHaveLength(1);
-    expect(response.failedMessageList[0]).toMatchObject({ statusCode: 'KAT' });
+    expect(response.failedMessageList[0]).toMatchObject({ statusCode: 'CLAWOPS' });
   });
 
   it('문자 전용 서비스를 async 함수에서 반환할 수 있다', async () => {
@@ -738,7 +747,7 @@ describe('솔라피 응답 계약', () => {
     });
 
     const ours = await messageService.send({ to: '01011112222', text: '문자' });
-    expect(ours.groupInfo.groupId).toMatch(/^KAT-/);
+    expect(ours.groupInfo.groupId).toMatch(/^CLAWOPS-/);
 
     // 솔라피가 준 groupInfo 는 그대로 이어받는다
     const mixed = await messageService.send({
@@ -928,11 +937,12 @@ describe('라우팅 경계와 집계', () => {
       kakaoOptions: { pfId: 'PF', templateId: 'T1' },
     });
 
-    expect(outgoing[0]!.customFields).toMatchObject({ katFallback: '1' });
-    expect(outgoing[0]!.customFields).not.toHaveProperty('clawopsFallback');
+    // 0.x 와 같은 키로 심는다 — 아직 0.x 로 도는 스윕도 찾는다
+    expect(outgoing[0]!.customFields).toMatchObject({ clawopsFallback: '1' });
+    expect(outgoing[0]!.customFields).not.toHaveProperty('katFallback');
   });
 
-  it('고객이 이전 마커 키를 이미 넣어 왔으면 그 자리를 쓰고 키를 늘리지 않는다', async () => {
+  it('고객이 KAT 마커 키를 이미 넣어 왔으면 그 자리를 쓰고 키를 늘리지 않는다', async () => {
     const seen: Array<Record<string, unknown>> = [];
     const { service, outgoing } = solapiStub();
     const messageService = new KATMessageService({
@@ -946,10 +956,10 @@ describe('라우팅 경계와 집계', () => {
       from: '07052753934',
       type: 'ATA',
       kakaoOptions: { pfId: 'PF', templateId: 'T1' },
-      customFields: { clawopsFallback: '1' },
+      customFields: { katFallback: '1' },
     });
 
-    expect(outgoing[0]!.customFields).toEqual({ clawopsFallback: '1' });
+    expect(outgoing[0]!.customFields).toEqual({ katFallback: '1' });
   });
 
   it('템플릿 조회가 실패해도 send() 전체를 죽이지 않는다', async () => {
@@ -1084,5 +1094,88 @@ describe('손댈 수 없으면 원본을 그대로 넘긴다', () => {
     });
 
     expect(outgoing[0]!.customFields).toBeUndefined();
+  });
+});
+
+describe('0.x 이름·옵션 키·값 그대로', () => {
+  const failSecond = (call: number) =>
+    call === 2
+      ? new Response(JSON.stringify({ error: '수신거부 번호입니다' }), {
+          status: 422,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      : undefined;
+
+  it('ClawOpsMessageService 는 KATMessageService 와 같은 생성자다', () => {
+    expect(ClawOpsMessageService).toBe(KATMessageService);
+  });
+
+  it('0.x 코드 그대로 — new ClawOpsMessageService({ clawops, from }) 로 문자를 보낸다', async () => {
+    const seen: Array<Record<string, unknown>> = [];
+    const options: ClawOpsMessageServiceOptions = { clawops: kat(seen), from: '07052753934' };
+    const messageService = new ClawOpsMessageService(options);
+
+    const response = await messageService.send({ to: '01011112222', text: '문자' });
+
+    expect(seen).toHaveLength(1);
+    expect(response.messageList).toHaveLength(1);
+  });
+
+  it('kat 과 clawops 를 둘 다 주면 kat 을 쓴다', async () => {
+    const viaKat: Array<Record<string, unknown>> = [];
+    const viaLegacy: Array<Record<string, unknown>> = [];
+    const messageService = new KATMessageService({
+      kat: kat(viaKat),
+      clawops: kat(viaLegacy),
+      from: '07052753934',
+    });
+
+    await messageService.send({ to: '01011112222', text: '문자' });
+
+    expect(viaKat).toHaveLength(1);
+    expect(viaLegacy).toHaveLength(0);
+  });
+
+  it('클라이언트를 안 넘기면 바로 알린다', () => {
+    expect(
+      () => new KATMessageService({ from: '07052753934' } as unknown as ClawOpsMessageServiceOptions),
+    ).toThrow(SolapiBridgeError);
+  });
+
+  it("실패 항목 statusCode 는 0.x 와 같은 'CLAWOPS' 다", async () => {
+    const seen: Array<Record<string, unknown>> = [];
+    const messageService = new ClawOpsMessageService({
+      clawops: kat(seen, failSecond),
+      from: '07052753934',
+    });
+
+    const response = await messageService.send({
+      to: ['01011112222', '01022223333'],
+      text: '문자',
+    });
+
+    expect(response.failedMessageList).toHaveLength(1);
+    expect(response.failedMessageList[0]!.statusCode).toBe('CLAWOPS');
+    expect(response.failedMessageList[0]!.statusCode).toBe(CLAWOPS_FAILURE_STATUS_CODE);
+    expect(response.failedMessageList[0]!.statusCode).toBe(KAT_FAILURE_STATUS_CODE);
+    expect(isKATFailure(response.failedMessageList[0])).toBe(true);
+  });
+
+  it('isKATFailure 는 CLAWOPS·KAT 둘 다 인정하고 솔라피 코드는 아니라고 한다', () => {
+    expect(isKATFailure({ statusCode: 'CLAWOPS' })).toBe(true);
+    expect(isKATFailure({ statusCode: 'KAT' })).toBe(true);
+    expect(isKATFailure({ statusCode: '1010' })).toBe(false);
+    expect(isKATFailure({})).toBe(false);
+    expect(isKATFailure(undefined)).toBe(false);
+  });
+
+  it('자체 groupId 접두어는 0.x 와 같은 CLAWOPS- 다', async () => {
+    const seen: Array<Record<string, unknown>> = [];
+    const messageService = new ClawOpsMessageService({ clawops: kat(seen), from: '07052753934' });
+
+    const response = await messageService.send({ to: '01011112222', text: '문자' });
+
+    expect(KAT_GROUP_ID_PREFIX).toBe('CLAWOPS-');
+    expect(response.groupInfo.groupId.startsWith('CLAWOPS-')).toBe(true);
   });
 });

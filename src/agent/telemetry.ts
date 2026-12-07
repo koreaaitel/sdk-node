@@ -58,7 +58,8 @@ export const SDK_CAPABILITIES = ['retire'] as const;
 
 export function getSdkInfo(): SdkInfo {
   return {
-    name: 'koreaaitel-node',
+    // 서버(agent-gateway)가 SDK 를 가리는 이름. 0.x 와 같게 둔다
+    name: 'clawops-node',
     version: VERSION,
     runtime: `node/${process.versions.node}`,
     os: `${process.platform}/${os.arch()}`,

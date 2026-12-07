@@ -27,6 +27,9 @@ export type {
   ToolConfig,
 } from './agent.js';
 
+// 0.x 이름 — 같은 객체, 계속 동작한다
+export * from './legacy-names.js';
+
 // Session
 export { CallSession, DtmfCollectorBusyError } from './session.js';
 export type { CallDirection, CallStatus } from './session.js';

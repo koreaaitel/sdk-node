@@ -39,6 +39,12 @@ jobs:
             import { KATAgent } from "@koreaaitel/sdk/agent";
             if (typeof KAT !== "function" || typeof KATAgent !== "function") throw Error("SDK exports");
           '
+      # 옛 이름 @teamlearners/clawops 얇은 패키지를 빈 폴더에 설치해 0.x 코드가 그대로 도는지 본다:
+      # import ClawOps from '@teamlearners/clawops', { ClawOpsAgent } from '/agent', CJS require,
+      # /solapi·/agent/livekit, 새 패키지와 같은 객체인지, 옛 이름으로 타입이 붙는지
+      - name: Install the legacy @teamlearners/clawops package
+        if: matrix.node-version == 22
+        run: node verify/legacy-install.mjs
 
   livekit-runtime:
     runs-on: ubuntu-latest

@@ -21,7 +21,7 @@ npm install @koreaaitel/sdk ws @modelcontextprotocol/sdk
 npm install @koreaaitel/sdk @livekit/agents @livekit/rtc-node
 ```
 
-0.x 의 `@teamlearners/clawops`·`@koreaaitel/sdk` 에서 옮겨 오는 방법은 [CHANGELOG 1.0.0](https://github.com/koreaaitel/sdk-node/blob/main/CHANGELOG.md#100) 을 보세요.
+0.x 에서 올라오셨다면 **아무것도 바꾸지 않아도 됩니다.** `npm install @teamlearners/clawops` 는 같은 버전의 `@koreaaitel/sdk` 를 그대로 다시 내보내는 패키지로 계속 나오고, `ClawOps`·`ClawOpsAgent`·`ClawOpsMessageService` 같은 옛 이름과 `CLAWOPS_*`·`KOREAAITEL_*` 환경변수도 같은 객체·같은 값으로 계속 동작합니다. 새 프로젝트는 `@koreaaitel/sdk` 와 새 이름(`KAT`, `KATAgent` …)을 권장합니다. 자세한 내용은 [CHANGELOG 1.0.0](https://github.com/koreaaitel/sdk-node/blob/main/CHANGELOG.md#100) 을 보세요.
 
 ## 환경변수
 

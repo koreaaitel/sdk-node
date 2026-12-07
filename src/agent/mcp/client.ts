@@ -76,7 +76,8 @@ export class MCPClient {
     const sdk = await import('@modelcontextprotocol/sdk/client/index.js');
     const { Client } = sdk;
 
-    const client = new Client({ name: `kat-${name}`, version: '1.0.0' });
+    // MCP 서버가 보는 클라이언트 이름 — 0.x 와 같게 둔다(서버 쪽 허용 목록·로그가 걸려 있을 수 있다)
+    const client = new Client({ name: `clawops-${name}`, version: '1.0.0' });
 
     if (config.type === 'stdio') {
       this._log.debug('MCP connecting (stdio): %s', config['command']);

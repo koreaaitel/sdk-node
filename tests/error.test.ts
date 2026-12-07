@@ -27,7 +27,7 @@ describe('Error hierarchy', () => {
     const err = new KATError('test');
     expect(err).toBeInstanceOf(Error);
     expect(err).toBeInstanceOf(KATError);
-    expect(err.name).toBe('KATError');
+    expect(err.name).toBe('ClawOpsError'); // 0.x 와 같은 이름
     expect(err.message).toBe('test');
   });
 

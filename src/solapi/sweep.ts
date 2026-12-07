@@ -1,21 +1,26 @@
 import type { SolapiMessageService } from 'solapi';
-import type { KAT } from '../client.js';
 import { mapWithConcurrency, DEFAULT_CONCURRENCY } from './_concurrency.js';
 import { deliverFallback } from './_fallback.js';
+import { resolveKATClient, type KATClientOption } from './_client-option.js';
 import type { FallbackInput, FallbackSource, FallbackText } from './fallback-text.js';
 
-/** 발송 시 심는 마커. 이 값이 있는 건만 대체발송 후보다 */
-export const FALLBACK_MARKER_FIELD = 'katFallback';
-/** 이전 마커 키. 이미 보낸 메시지에 남아 있으므로 읽을 때는 이 키도 인정한다 */
-export const LEGACY_FALLBACK_MARKER_FIELD = 'clawopsFallback';
+/**
+ * 발송 시 심는 마커. 이 값이 있는 건만 대체발송 후보다.
+ *
+ * 0.x 와 같은 키다. 1.0 으로 보낸 메시지를 아직 0.x 로 도는 스윕 프로세스가 훑어도 찾아야 하고,
+ * 솔라피 콘솔·자체 조회에서 이 키로 거르던 코드도 그대로 맞아야 한다.
+ */
+export const FALLBACK_MARKER_FIELD = 'clawopsFallback';
+/** KAT 이름의 마커 키. 심지는 않고, 읽을 때 인정만 한다 */
+export const KAT_FALLBACK_MARKER_FIELD = 'katFallback';
 export const FALLBACK_MARKER_VALUE = '1';
 
-/** 우리가 심은 대체발송 마커가 있는지 — 새 키·이전 키 어느 쪽이든 */
+/** 우리가 심은 대체발송 마커가 있는지 — 어느 키든 */
 export function hasFallbackMarker(fields: Record<string, string> | undefined | null): boolean {
   if (!fields) return false;
   return (
     fields[FALLBACK_MARKER_FIELD] === FALLBACK_MARKER_VALUE ||
-    fields[LEGACY_FALLBACK_MARKER_FIELD] === FALLBACK_MARKER_VALUE
+    fields[KAT_FALLBACK_MARKER_FIELD] === FALLBACK_MARKER_VALUE
   );
 }
 
@@ -101,8 +106,7 @@ export type SweepBlockedEvent = {
   | { ok: false; reason: 'send_rejected' }
 );
 
-export interface SweepOptions {
-  kat: KAT;
+interface SweepCommonOptions {
   solapi: SolapiMessageService;
   /** 대체발송에 쓸 기본 발신번호. 조회 결과의 from 은 솔라피 발신번호라 쓰지 않는다 */
   from: string;
@@ -127,6 +131,9 @@ export interface SweepOptions {
   onFallback?: (event: SweepFallbackEvent) => void;
   onBlocked?: (event: SweepBlockedEvent) => void;
 }
+
+/** `kat`(0.x 키 `clawops` 도 받는다) + 스윕 설정 */
+export type SweepOptions = SweepCommonOptions & KATClientOption;
 
 export interface SweepResult {
   /** 다음 호출에 그대로 넘긴다 */
@@ -180,6 +187,7 @@ const timeOf = (row: StoredMessage): string | undefined => row.dateUpdated ?? ro
  * 발송 시 심은 마커가 있는 건만 대상이라, 고객이 솔라피로 직접 보낸 알림톡은 건드리지 않는다.
  */
 export async function sweepFailedAlimtalk(options: SweepOptions): Promise<SweepResult> {
+  const kat = resolveKATClient(options, 'sweepFailedAlimtalk');
   // null 이면 3XXX 전부가 대상이다. 빈 Set 과 구별해야 한다 — `on: []` 는 '아무것도 안 함' 이다
   const targets = options.on ? new Set<string>(options.on) : null;
   const excluded = new Set<string>(options.except ?? []);
@@ -271,7 +279,7 @@ export async function sweepFailedAlimtalk(options: SweepOptions): Promise<SweepR
       return deliverFallback(
         { source: row, to, from: options.from, idempotencyKey: `solapi:${row.messageId}` },
         options.solapi,
-        { kat: options.kat, field: options.fallbackField, cache: templateCache },
+        { kat, field: options.fallbackField, cache: templateCache },
       );
     },
   );

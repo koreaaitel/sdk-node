@@ -1586,7 +1586,7 @@ export class KATAgent {
 
   private async _startCallSession(session: CallSession, mediaWsUrl: string): Promise<void> {
     await withSpan(
-      'kat.call_session',
+      'clawops.call_session',
       {
         [ATTR_CALL_ID]: session.callId,
         [ATTR_CALL_DIRECTION]: session.direction,

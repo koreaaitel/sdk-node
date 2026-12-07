@@ -20,7 +20,7 @@ npm install @koreaaitel/sdk ws @deepgram/sdk openai elevenlabs # Pipeline 모드
 npm install @koreaaitel/sdk ws @deepgram/sdk @anthropic-ai/sdk elevenlabs # Pipeline 모드 (Anthropic LLM)
 ```
 
-0.x 의 `@teamlearners/clawops`·`@koreaaitel/sdk` 에서 옮겨 오는 방법은 [CHANGELOG 1.0.0](https://github.com/koreaaitel/sdk-node/blob/main/CHANGELOG.md#100) 을 보세요.
+0.x 에서 올라오셨다면 **아무것도 바꾸지 않아도 됩니다.** `npm install @teamlearners/clawops` 는 같은 버전의 `@koreaaitel/sdk` 를 그대로 다시 내보내는 패키지로 계속 나오고, `ClawOps`·`ClawOpsAgent`·`ClawOpsMessageService` 같은 옛 이름과 `CLAWOPS_*`·`KOREAAITEL_*` 환경변수도 같은 객체·같은 값으로 계속 동작합니다. 새 프로젝트는 `@koreaaitel/sdk` 와 새 이름(`KAT`, `KATAgent` …)을 권장합니다. 자세한 내용은 [CHANGELOG 1.0.0](https://github.com/koreaaitel/sdk-node/blob/main/CHANGELOG.md#100) 을 보세요.
 
 ## AI Agent (음성 에이전트)
 
@@ -893,9 +893,10 @@ await messageService.send({ to: '01012345678', text: '문자' });
 - **예약 발송·중복 제거는 지원하지 않습니다.** KAT 로 가는 메시지가 있는데 `scheduledDate`
   또는 `allowDuplicates: false` 가 오면 조용히 무시하지 않고 에러를 던집니다.
 - 문자 발송이 개별적으로 실패하면 나머지 건은 그대로 접수되고, 실패 건만
-  `failedMessageList` 에 `statusCode: 'KAT'` 로 담깁니다. 솔라피 상태 코드가 아닙니다.
+  `failedMessageList` 에 `statusCode: 'CLAWOPS'`(`KAT_FAILURE_STATUS_CODE`, 0.x 와 같은 값)로 담깁니다.
+  솔라피 상태 코드가 아닙니다. 가릴 때는 `isKATFailure(item)` 을 쓰면 됩니다.
 - 문자만 보낸 요청의 `groupInfo` 중 `balance`·`point`·`price`·`countForCharge` 는 KAT 에
-  대응 개념이 없어 **0/빈 값**이고, `groupId` 는 `KAT-` 로 시작하는 자체 값이라
+  대응 개념이 없어 **0/빈 값**이고, `groupId` 는 `CLAWOPS-`(`KAT_GROUP_ID_PREFIX`, 0.x 와 같은 값)로 시작하는 자체 값이라
   `getGroupMessages()` 로 조회되지 않습니다.
 - 알림톡이 포함된 요청은 솔라피가 준 `groupInfo` 를 이어받되, 접수 집계
   (`total`·`registeredSuccess`·`registeredFailed`)는 우리가 보낸 문자까지 합쳐 다시 셉니다.

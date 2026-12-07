@@ -50,12 +50,15 @@ export function setDefaultReadyFilesForTesting(paths: readonly string[]): () => 
 }
 
 /**
- * Readiness marker paths. `KAT_READY_FILE` (legacy `CLAWOPS_READY_FILE`) names one path and only
+ * Readiness marker paths. `KAT_READY_FILE` (then `KOREAAITEL_READY_FILE`, then legacy `CLAWOPS_READY_FILE`) names one path and only
  * that one; an empty value turns the marker off. Unset, both the new and the previous default
  * path are used.
  */
 export function readyFilePaths(): string[] {
-  const value = process.env.KAT_READY_FILE ?? process.env.CLAWOPS_READY_FILE;
+  const value =
+    process.env.KAT_READY_FILE ??
+    process.env.KOREAAITEL_READY_FILE ??
+    process.env.CLAWOPS_READY_FILE;
   if (value === undefined) return [...defaultReadyFiles];
   return value ? [value] : [];
 }
@@ -274,7 +277,7 @@ export function removeReadyMarker(): void {
  * marker, i.e. the moment the connection starts. Later than that and it deletes the marker
  * that was just written.
  *
- * `KAT_READY_FILE` (legacy `CLAWOPS_READY_FILE`) overrides the path; an empty value turns this off.
+ * `KAT_READY_FILE` (then `KOREAAITEL_READY_FILE`, then legacy `CLAWOPS_READY_FILE`) overrides the path; an empty value turns this off.
  * Unset, both the new and the previous default path are cleared.
  */
 export function clearStaleReadyMarker(log?: Logger): void {

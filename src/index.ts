@@ -2,6 +2,9 @@ export { KAT } from './client.js';
 export type { KATOptions } from './client.js';
 export { default } from './client-default.js';
 
+// 0.x 이름 — 같은 객체, 계속 동작한다
+export * from './legacy-names.js';
+
 export { APIClient } from './base-client.js';
 export type { APIClientOptions } from './base-client.js';
 

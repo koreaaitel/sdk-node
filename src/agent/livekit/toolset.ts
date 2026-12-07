@@ -292,7 +292,8 @@ export function createKATPhoneTools(
     );
   }
 
-  const toolset = llm.Toolset.create({ id: 'kat_phone', tools });
+  // id 는 0.x 와 같다 — 앱이 이 id 로 툴셋을 찾을 수 있다
+  const toolset = llm.Toolset.create({ id: 'clawops_phone', tools });
 
   return {
     toolset,

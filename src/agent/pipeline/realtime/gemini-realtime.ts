@@ -151,7 +151,12 @@ export const GEMINI_TOOL_BEHAVIORS: readonly GeminiToolBehavior[] = ['BLOCKING',
 
 /** `KAT_GEMINI_DEBUG=1` 이면 Live 서버 메시지를 한 줄씩 info 로 남긴다(오디오는 바이트 수만). */
 const TRACE_ENABLED = ['1', 'true', 'yes'].includes(
-  (process.env['KAT_GEMINI_DEBUG'] ?? process.env['CLAWOPS_GEMINI_DEBUG'] ?? '').toLowerCase(),
+  (
+    process.env['KAT_GEMINI_DEBUG'] ??
+    process.env['KOREAAITEL_GEMINI_DEBUG'] ??
+    process.env['CLAWOPS_GEMINI_DEBUG'] ??
+    ''
+  ).toLowerCase(),
 );
 
 export function isExtendedThinkingModel(model: string): boolean {

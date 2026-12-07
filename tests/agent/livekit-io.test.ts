@@ -189,3 +189,14 @@ it('PCM16 tail uses zeros and a single mark completion with correct duration', a
     expect(call._sendMark).toHaveBeenCalledTimes(1);
   } finally { out.close(); }
 });
+
+describe('0.x 이름', () => {
+  it('loadClawOpsIO() 결과에서 ClawOpsAudioInput·ClawOpsAudioOutput 을 그대로 꺼낸다', async () => {
+    const { loadClawOpsIO } = await import('../../src/agent/livekit/index.js');
+    const io = await loadClawOpsIO();
+    const { ClawOpsAudioInput, ClawOpsAudioOutput } = io;
+    expect(ClawOpsAudioInput).toBe(io.KATAudioInput);
+    expect(ClawOpsAudioOutput).toBe(io.KATAudioOutput);
+    expect(new ClawOpsAudioInput()).toBeInstanceOf(io.KATAudioInput);
+  });
+});
