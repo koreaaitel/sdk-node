@@ -20,7 +20,7 @@ npm install @koreaaitel/sdk ws @deepgram/sdk openai elevenlabs # Pipeline 모드
 npm install @koreaaitel/sdk ws @deepgram/sdk @anthropic-ai/sdk elevenlabs # Pipeline 모드 (Anthropic LLM)
 ```
 
-0.x(`@teamlearners/clawops`, 0.x 의 `@koreaaitel/sdk`)에서 옮겨 오는 방법은 [CHANGELOG 1.0.0](https://github.com/koreaaitel/sdk-node/blob/main/CHANGELOG.md#100) 을 보세요.
+0.x 의 `@teamlearners/clawops`·`@koreaaitel/sdk` 에서 옮겨 오는 방법은 [CHANGELOG 1.0.0](https://github.com/koreaaitel/sdk-node/blob/main/CHANGELOG.md#100) 을 보세요.
 
 ## AI Agent (음성 에이전트)
 

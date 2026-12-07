@@ -21,7 +21,7 @@ npm install @koreaaitel/sdk ws @modelcontextprotocol/sdk
 npm install @koreaaitel/sdk @livekit/agents @livekit/rtc-node
 ```
 
-0.x(`@teamlearners/clawops`, 0.x 의 `@koreaaitel/sdk`)에서 옮겨 오는 방법은 [CHANGELOG 1.0.0](https://github.com/koreaaitel/sdk-node/blob/main/CHANGELOG.md#100) 을 보세요.
+0.x 의 `@teamlearners/clawops`·`@koreaaitel/sdk` 에서 옮겨 오는 방법은 [CHANGELOG 1.0.0](https://github.com/koreaaitel/sdk-node/blob/main/CHANGELOG.md#100) 을 보세요.
 
 ## 환경변수
 
