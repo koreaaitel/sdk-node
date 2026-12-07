@@ -1,45 +1,45 @@
 /**
- * OpenTelemetry semantic attribute constants for ClawOps agent tracing.
+ * OpenTelemetry semantic attribute constants for KAT agent tracing.
  */
 
 // Call attributes
-export const ATTR_CALL_ID = 'clawops.call.id';
-export const ATTR_CALL_DIRECTION = 'clawops.call.direction';
-export const ATTR_CALL_FROM = 'clawops.call.from';
-export const ATTR_CALL_TO = 'clawops.call.to';
-export const ATTR_CALL_STATUS = 'clawops.call.status';
-export const ATTR_CALL_DURATION = 'clawops.call.duration';
+export const ATTR_CALL_ID = 'kat.call.id';
+export const ATTR_CALL_DIRECTION = 'kat.call.direction';
+export const ATTR_CALL_FROM = 'kat.call.from';
+export const ATTR_CALL_TO = 'kat.call.to';
+export const ATTR_CALL_STATUS = 'kat.call.status';
+export const ATTR_CALL_DURATION = 'kat.call.duration';
 
 // Agent attributes
-export const ATTR_AGENT_ID = 'clawops.agent.id';
-export const ATTR_AGENT_SESSION_TYPE = 'clawops.agent.session_type';
+export const ATTR_AGENT_ID = 'kat.agent.id';
+export const ATTR_AGENT_SESSION_TYPE = 'kat.agent.session_type';
 
 // Pipeline attributes
-export const ATTR_STT_PROVIDER = 'clawops.stt.provider';
-export const ATTR_STT_MODEL = 'clawops.stt.model';
-export const ATTR_STT_LANGUAGE = 'clawops.stt.language';
-export const ATTR_STT_TRANSCRIPT = 'clawops.stt.transcript';
+export const ATTR_STT_PROVIDER = 'kat.stt.provider';
+export const ATTR_STT_MODEL = 'kat.stt.model';
+export const ATTR_STT_LANGUAGE = 'kat.stt.language';
+export const ATTR_STT_TRANSCRIPT = 'kat.stt.transcript';
 
-export const ATTR_LLM_PROVIDER = 'clawops.llm.provider';
-export const ATTR_LLM_MODEL = 'clawops.llm.model';
-export const ATTR_LLM_PROMPT_TOKENS = 'clawops.llm.prompt_tokens';
-export const ATTR_LLM_COMPLETION_TOKENS = 'clawops.llm.completion_tokens';
-export const ATTR_LLM_TOTAL_TOKENS = 'clawops.llm.total_tokens';
+export const ATTR_LLM_PROVIDER = 'kat.llm.provider';
+export const ATTR_LLM_MODEL = 'kat.llm.model';
+export const ATTR_LLM_PROMPT_TOKENS = 'kat.llm.prompt_tokens';
+export const ATTR_LLM_COMPLETION_TOKENS = 'kat.llm.completion_tokens';
+export const ATTR_LLM_TOTAL_TOKENS = 'kat.llm.total_tokens';
 
-export const ATTR_TTS_PROVIDER = 'clawops.tts.provider';
-export const ATTR_TTS_VOICE = 'clawops.tts.voice';
-export const ATTR_TTS_MODEL = 'clawops.tts.model';
+export const ATTR_TTS_PROVIDER = 'kat.tts.provider';
+export const ATTR_TTS_VOICE = 'kat.tts.voice';
+export const ATTR_TTS_MODEL = 'kat.tts.model';
 
 // Tool attributes
-export const ATTR_TOOL_NAME = 'clawops.tool.name';
-export const ATTR_TOOL_RESULT = 'clawops.tool.result';
-export const ATTR_TOOL_ERROR = 'clawops.tool.error';
+export const ATTR_TOOL_NAME = 'kat.tool.name';
+export const ATTR_TOOL_RESULT = 'kat.tool.result';
+export const ATTR_TOOL_ERROR = 'kat.tool.error';
 
 // MCP attributes
-export const ATTR_MCP_SERVER_NAME = 'clawops.mcp.server_name';
-export const ATTR_MCP_SERVER_TYPE = 'clawops.mcp.server_type';
+export const ATTR_MCP_SERVER_NAME = 'kat.mcp.server_name';
+export const ATTR_MCP_SERVER_TYPE = 'kat.mcp.server_type';
 
 // Audio attributes
-export const ATTR_AUDIO_SAMPLE_RATE = 'clawops.audio.sample_rate';
-export const ATTR_AUDIO_ENCODING = 'clawops.audio.encoding';
-export const ATTR_AUDIO_DURATION = 'clawops.audio.duration';
+export const ATTR_AUDIO_SAMPLE_RATE = 'kat.audio.sample_rate';
+export const ATTR_AUDIO_ENCODING = 'kat.audio.encoding';
+export const ATTR_AUDIO_DURATION = 'kat.audio.duration';

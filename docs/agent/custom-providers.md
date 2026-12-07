@@ -5,8 +5,8 @@ STT, LLM, TTS 제공자를 직접 구현하여 파이프라인 모드에서 사�
 ## 인터페이스 정의
 
 ```typescript
-import type { STT, LLM, TTS, SpeechEvent, ConversationMessage, LLMChunk } from '@koreaaitel/sdk/agent';
-import type { ToolRegistry } from '@koreaaitel/sdk/agent';
+import type { STT, LLM, TTS, SpeechEvent, ConversationMessage, LLMChunk } from '@koreaaitel/kat/agent';
+import type { ToolRegistry } from '@koreaaitel/kat/agent';
 ```
 
 ### SpeechEvent
@@ -49,7 +49,7 @@ interface STT {
 ### 예시: Whisper 기반 STT
 
 ```typescript
-import type { SpeechEvent } from '@koreaaitel/sdk/agent';
+import type { SpeechEvent } from '@koreaaitel/kat/agent';
 
 class WhisperSTT {
   private model: string;
@@ -166,8 +166,8 @@ interface LLM {
 ### 예시: 커스텀 LLM
 
 ```typescript
-import type { ConversationMessage, LLMChunk } from '@koreaaitel/sdk/agent';
-import type { ToolRegistry } from '@koreaaitel/sdk/agent';
+import type { ConversationMessage, LLMChunk } from '@koreaaitel/kat/agent';
+import type { ToolRegistry } from '@koreaaitel/kat/agent';
 
 class MyLLM {
   async *generate(
@@ -263,10 +263,10 @@ get sampleRate(): number {
 ## 제공자 조합 예시
 
 ```typescript
-import { ClawOpsAgent, PipelineSession, DeepgramSTT, AnthropicLLM } from '@koreaaitel/sdk/agent';
+import { KATAgent, PipelineSession, DeepgramSTT, AnthropicLLM } from '@koreaaitel/kat/agent';
 
 // Deepgram STT + Anthropic Claude LLM + Google TTS
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new PipelineSession({
     systemPrompt: '친절한 상담원입니다.',

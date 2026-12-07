@@ -10,11 +10,11 @@ export type KakaoChannelStatus = 'connected' | 'needs_attention' | (string & {})
  * 이 계정에 연결된 카카오 비즈니스 채널.
  *
  * ⚠️ `searchId` 는 채널 소유자가 카카오 비즈니스에서 바꿀 수 있다. **연동 키로 쓰지 말 것** —
- * 키는 `id`(ClawOps 리소스 ID)다.
+ * 키는 `id`(KAT 리소스 ID)다.
  */
 export const KakaoChannelSchema = z
   .object({
-    /** ClawOps 채널 리소스 ID. 템플릿 조회와 알림톡 발송에 이 값을 쓴다. */
+    /** KAT 채널 리소스 ID. 템플릿 조회와 알림톡 발송에 이 값을 쓴다. */
     id: z.string(),
     /** 카카오 채널 검색용 ID. `@` 없는 형태로 저장된다. */
     searchId: z.string(),
@@ -50,9 +50,9 @@ export type KakaoChannel = z.infer<typeof KakaoChannelSchema>;
  */
 export const KakaoTemplateSchema = z
   .object({
-    /** ClawOps 템플릿 리소스 ID. 발송의 `kakao.templateId` 에 이 값을 쓴다. */
+    /** KAT 템플릿 리소스 ID. 발송의 `kakao.templateId` 에 이 값을 쓴다. */
     id: z.string(),
-    /** ClawOps 채널 리소스 ID. 발송의 `kakao.channelId` 와 같은 값이다. */
+    /** KAT 채널 리소스 ID. 발송의 `kakao.channelId` 와 같은 값이다. */
     channelId: z.string(),
     name: z.string(),
     /** 검수를 받은 템플릿 본문. `#{변수}` 자리는 발송 시 치환된다. */
@@ -107,9 +107,9 @@ export type BrandBubbleType =
  */
 export const KakaoBrandTemplateSchema = z
   .object({
-    /** ClawOps 템플릿 리소스 ID. 발송의 `brand.templateId` 에 이 값을 쓴다. */
+    /** KAT 템플릿 리소스 ID. 발송의 `brand.templateId` 에 이 값을 쓴다. */
     id: z.string(),
-    /** ClawOps 채널 리소스 ID. 발송의 `brand.channelId` 와 같은 값이다. */
+    /** KAT 채널 리소스 ID. 발송의 `brand.channelId` 와 같은 값이다. */
     channelId: z.string(),
     name: z.string(),
     chatBubbleType: z.string() as z.ZodType<BrandBubbleType>,
@@ -134,7 +134,7 @@ export type KakaoBrandTemplate = z.infer<typeof KakaoBrandTemplateSchema>;
 /**
  * 자유형 말풍선에 실을 이미지.
  *
- * ⭐ `id` 는 **ClawOps 리소스 ID** 다 — 벤더 파일 식별자가 아니다. 발송의
+ * ⭐ `id` 는 **KAT 리소스 ID** 다 — 벤더 파일 식별자가 아니다. 발송의
  * `brand.free.imageId` 에 이 값을 넣으면 서버가 벤더 값으로 바꿔 보낸다.
  */
 export const KakaoBrandImageSchema = z
@@ -183,7 +183,7 @@ export type KakaoChannelCategoryList = z.infer<typeof KakaoChannelCategoryListSc
  * 인증번호 발송 요청 접수 결과.
  *
  * **응답에 인증번호는 없다.** 인증번호는 카카오 비즈니스에 등록된 담당자 휴대전화로만 가고,
- * ClawOps 는 그 값을 받지도 저장하지도 않는다.
+ * KAT 는 그 값을 받지도 저장하지도 않는다.
  */
 export const KakaoTokenRequestSchema = z
   .object({

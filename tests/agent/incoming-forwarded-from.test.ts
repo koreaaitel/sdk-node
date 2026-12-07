@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { ClawOpsAgent } from '../../src/agent/agent.js';
+import { KATAgent } from '../../src/agent/agent.js';
 import { CallSession } from '../../src/agent/session.js';
 import { IncomingCall } from '../../src/agent/incoming.js';
 import type { Session } from '../../src/agent/pipeline/base.js';
@@ -10,7 +10,7 @@ import type { Session } from '../../src/agent/pipeline/base.js';
 
 function buildAgent() {
   const session = { start: async () => {}, stop: async () => {} } as unknown as Session;
-  const agent = new ClawOpsAgent({
+  const agent = new KATAgent({
     apiKey: 'sk_test',
     accountId: 'AC123',
     from: '07012341234',

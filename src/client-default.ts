@@ -1,2 +1,2 @@
-import { ClawOps } from './client.js';
-export default ClawOps;
+import { KAT } from './client.js';
+export default KAT;

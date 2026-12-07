@@ -14,7 +14,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { createServer, type Server } from 'node:http';
 
 import { ControlWebSocket } from '../../src/agent/control-ws.js';
-import { ClawOpsAgent } from '../../src/agent/agent.js';
+import { KATAgent } from '../../src/agent/agent.js';
 import { AgentAuthRejectedError } from '../../src/index.js';
 import type { Session } from '../../src/agent/pipeline/base.js';
 
@@ -127,7 +127,7 @@ function fakeSession(): Session {
   } as unknown as Session;
 }
 
-describe('ClawOpsAgent — refused control connection', () => {
+describe('KATAgent — refused control connection', () => {
   afterEach(() => {
     process.removeAllListeners('SIGTERM');
     process.removeAllListeners('SIGINT');
@@ -135,7 +135,7 @@ describe('ClawOpsAgent — refused control connection', () => {
 
   it('connect() throws the refusal itself and nothing keeps retrying behind it', async () => {
     const harness = await startRejectingServer(403, 'api_key_invalid');
-    const agent = new ClawOpsAgent({
+    const agent = new KATAgent({
       apiKey: 'sk_revoked',
       accountId: 'AC1',
       from: '07012345678',
@@ -161,7 +161,7 @@ describe('ClawOpsAgent — refused control connection', () => {
   });
 
   it('a refusal while serving ends serve() with that error after draining', async () => {
-    const agent = new ClawOpsAgent({
+    const agent = new KATAgent({
       apiKey: 'sk_test',
       accountId: 'AC1',
       from: '07012345678',

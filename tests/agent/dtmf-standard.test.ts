@@ -9,7 +9,7 @@
  *   ⑤ (node 만) 자동 전달 버퍼가 에이전트에 하나뿐이라 동시 통화의 키가 섞였다
  */
 import { describe, it, expect } from 'vitest';
-import { ClawOpsAgent } from '../../src/agent/agent.js';
+import { KATAgent } from '../../src/agent/agent.js';
 import { CallSession } from '../../src/agent/session.js';
 import { MediaWebSocket, PLAYOUT_QUIET_MS } from '../../src/agent/media-ws.js';
 import { holdAudioAllowed } from '../../src/agent/hold-audio.js';
@@ -38,8 +38,8 @@ function recordingSession(feedDelayMs = 0) {
   };
 }
 
-function makeAgent(options: Record<string, unknown> = {}): ClawOpsAgent {
-  return new ClawOpsAgent({
+function makeAgent(options: Record<string, unknown> = {}): KATAgent {
+  return new KATAgent({
     apiKey: 'test',
     accountId: 'AC_test',
     from: '07012345678',
@@ -48,7 +48,7 @@ function makeAgent(options: Record<string, unknown> = {}): ClawOpsAgent {
   });
 }
 
-function attachCall(agent: ClawOpsAgent, session: unknown, callId = 'CA_t'): CallSession {
+function attachCall(agent: KATAgent, session: unknown, callId = 'CA_t'): CallSession {
   const call = new CallSession({
     callId,
     fromNumber: '01000000000',
@@ -60,7 +60,7 @@ function attachCall(agent: ClawOpsAgent, session: unknown, callId = 'CA_t'): Cal
   return call;
 }
 
-const press = (agent: ClawOpsAgent, call: CallSession, digit: string) =>
+const press = (agent: KATAgent, call: CallSession, digit: string) =>
   (agent as any)._onDtmfEvent(call, digit);
 
 function newCall(): CallSession {

@@ -7,9 +7,9 @@ Realtime API 대신 STT, LLM, TTS 제공자를 직접 조합하는 모드입니�
 ## 기본 사용법
 
 ```typescript
-import { ClawOpsAgent, PipelineSession, DeepgramSTT, OpenAILLM, ElevenLabsTTS } from '@koreaaitel/sdk/agent';
+import { KATAgent, PipelineSession, DeepgramSTT, OpenAILLM, ElevenLabsTTS } from '@koreaaitel/kat/agent';
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new PipelineSession({
     systemPrompt: '친절한 상담원입니다.',
@@ -55,7 +55,7 @@ PCM16 8kHz → PCM16 16kHz ──► STT ──► SpeechEvent
 Deepgram Nova 모델을 사용한 실시간 음성 인식.
 
 ```typescript
-import { DeepgramSTT } from '@koreaaitel/sdk/agent';
+import { DeepgramSTT } from '@koreaaitel/kat/agent';
 
 const stt = new DeepgramSTT({
   model: 'nova-3',          // Deepgram 모델
@@ -77,7 +77,7 @@ const stt = new DeepgramSTT({
 OpenAI Chat Completions 스트리밍.
 
 ```typescript
-import { OpenAILLM } from '@koreaaitel/sdk/agent';
+import { OpenAILLM } from '@koreaaitel/kat/agent';
 
 const llm = new OpenAILLM({
   model: 'gpt-4o-mini',     // 모델명
@@ -97,7 +97,7 @@ const llm = new OpenAILLM({
 Anthropic Claude Messages 스트리밍.
 
 ```typescript
-import { AnthropicLLM } from '@koreaaitel/sdk/agent';
+import { AnthropicLLM } from '@koreaaitel/kat/agent';
 
 const llm = new AnthropicLLM({
   model: 'claude-sonnet-4-6',  // 모델명
@@ -117,7 +117,7 @@ const llm = new AnthropicLLM({
 Google Gemini 스트리밍.
 
 ```typescript
-import { GeminiLLM } from '@koreaaitel/sdk/agent';
+import { GeminiLLM } from '@koreaaitel/kat/agent';
 
 const llm = new GeminiLLM({
   model: 'gemini-2.5-flash',  // 모델명
@@ -137,7 +137,7 @@ const llm = new GeminiLLM({
 Ollama 로컬 모델 스트리밍 (OpenAI 호환 API).
 
 ```typescript
-import { OllamaLLM } from '@koreaaitel/sdk/agent';
+import { OllamaLLM } from '@koreaaitel/kat/agent';
 
 const llm = new OllamaLLM({
   model: 'llama3.2',           // Ollama 모델명
@@ -159,7 +159,7 @@ const llm = new OllamaLLM({
 Mistral AI 스트리밍 (OpenAI 호환 API).
 
 ```typescript
-import { MistralLLM } from '@koreaaitel/sdk/agent';
+import { MistralLLM } from '@koreaaitel/kat/agent';
 
 const llm = new MistralLLM({ model: 'mistral-small-latest' });
 ```
@@ -171,7 +171,7 @@ const llm = new MistralLLM({ model: 'mistral-small-latest' });
 Groq 초저지연 스트리밍 (OpenAI 호환 API).
 
 ```typescript
-import { GroqLLM } from '@koreaaitel/sdk/agent';
+import { GroqLLM } from '@koreaaitel/kat/agent';
 
 const llm = new GroqLLM({ model: 'meta-llama/llama-4-scout-17b-16e-instruct' });
 ```
@@ -183,7 +183,7 @@ const llm = new GroqLLM({ model: 'meta-llama/llama-4-scout-17b-16e-instruct' });
 Perplexity 웹 검색 기반 스트리밍 (OpenAI 호환 API).
 
 ```typescript
-import { PerplexityLLM } from '@koreaaitel/sdk/agent';
+import { PerplexityLLM } from '@koreaaitel/kat/agent';
 
 const llm = new PerplexityLLM({ model: 'sonar' });
 ```
@@ -195,7 +195,7 @@ const llm = new PerplexityLLM({ model: 'sonar' });
 Together AI 스트리밍 (OpenAI 호환 API).
 
 ```typescript
-import { TogetherLLM } from '@koreaaitel/sdk/agent';
+import { TogetherLLM } from '@koreaaitel/kat/agent';
 
 const llm = new TogetherLLM({ model: 'meta-llama/Llama-4-Scout-17B-16E-Instruct' });
 ```
@@ -207,7 +207,7 @@ const llm = new TogetherLLM({ model: 'meta-llama/Llama-4-Scout-17B-16E-Instruct'
 Fireworks AI 스트리밍 (OpenAI 호환 API).
 
 ```typescript
-import { FireworksLLM } from '@koreaaitel/sdk/agent';
+import { FireworksLLM } from '@koreaaitel/kat/agent';
 
 const llm = new FireworksLLM({ model: 'accounts/fireworks/models/llama4-scout-instruct-basic' });
 ```
@@ -219,7 +219,7 @@ const llm = new FireworksLLM({ model: 'accounts/fireworks/models/llama4-scout-in
 DeepSeek 스트리밍 (OpenAI 호환 API).
 
 ```typescript
-import { DeepSeekLLM } from '@koreaaitel/sdk/agent';
+import { DeepSeekLLM } from '@koreaaitel/kat/agent';
 
 const llm = new DeepSeekLLM({ model: 'deepseek-chat' });
 ```
@@ -231,7 +231,7 @@ const llm = new DeepSeekLLM({ model: 'deepseek-chat' });
 xAI Grok 스트리밍 (OpenAI 호환 API).
 
 ```typescript
-import { XaiLLM } from '@koreaaitel/sdk/agent';
+import { XaiLLM } from '@koreaaitel/kat/agent';
 
 const llm = new XaiLLM({ model: 'grok-4-1-fast' });
 ```
@@ -243,7 +243,7 @@ const llm = new XaiLLM({ model: 'grok-4-1-fast' });
 ElevenLabs WebSocket 스트리밍 음성 합성.
 
 ```typescript
-import { ElevenLabsTTS } from '@koreaaitel/sdk/agent';
+import { ElevenLabsTTS } from '@koreaaitel/kat/agent';
 
 const tts = new ElevenLabsTTS({
   voiceId: 'EXAVITQu4vr4xnSDxMaL',  // 음성 ID
@@ -266,9 +266,9 @@ const tts = new ElevenLabsTTS({
 Typecast 목소리로 에이전트의 답변을 읽습니다. 에이전트를 실행하는 서버에 Typecast의 `TYPECAST_API_KEY`를 설정하고, `voice`에 사용할 음성 ID를 지정하세요. 모델 기본값은 `ssfm-v31`, 언어 기본값은 `ko`입니다. 아래 예제는 `openai` 패키지와 `OPENAI_API_KEY`, `DEEPGRAM_API_KEY`도 사용합니다.
 
 ```typescript
-import { ClawOpsAgent, DeepgramSTT, OpenAILLM, PipelineSession, TypecastTTS } from '@koreaaitel/sdk/agent';
+import { KATAgent, DeepgramSTT, OpenAILLM, PipelineSession, TypecastTTS } from '@koreaaitel/kat/agent';
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new PipelineSession({
     stt: new DeepgramSTT(),

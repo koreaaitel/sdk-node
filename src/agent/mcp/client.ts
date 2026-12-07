@@ -76,7 +76,7 @@ export class MCPClient {
     const sdk = await import('@modelcontextprotocol/sdk/client/index.js');
     const { Client } = sdk;
 
-    const client = new Client({ name: `clawops-${name}`, version: '1.0.0' });
+    const client = new Client({ name: `kat-${name}`, version: '1.0.0' });
 
     if (config.type === 'stdio') {
       this._log.debug('MCP connecting (stdio): %s', config['command']);

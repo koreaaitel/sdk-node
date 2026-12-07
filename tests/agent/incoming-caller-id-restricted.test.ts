@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
 
-import { ClawOpsAgent } from '../../src/agent/agent.js';
+import { KATAgent } from '../../src/agent/agent.js';
 import { CallSession } from '../../src/agent/session.js';
 import type { Session } from '../../src/agent/pipeline/base.js';
 
 // 서버 call.incoming 의 callerIdRestricted(clawops#1249) — 발신자가 번호 표시제한을 걸었나.
 function buildAgent() {
   const session = { start: async () => {}, stop: async () => {} } as unknown as Session;
-  return new ClawOpsAgent({ apiKey: 'sk_test', accountId: 'AC123', from: '07012341234', session });
+  return new KATAgent({ apiKey: 'sk_test', accountId: 'AC123', from: '07012341234', session });
 }
 
 function incoming(event: Record<string, unknown>): CallSession {

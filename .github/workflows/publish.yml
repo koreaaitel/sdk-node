@@ -4,11 +4,9 @@ on:
   push:
     tags:
       - 'v*'
-  workflow_dispatch:
 
 jobs:
   publish:
-    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -33,32 +31,3 @@ jobs:
           TAG_NAME: ${{ github.ref_name }}
         run: gh release create "$TAG_NAME" --generate-notes
 
-  publish-koreaaitel:
-    needs: publish
-    if: >-
-      ${{ !cancelled() && (needs.publish.result == 'success' ||
-          (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 24
-          registry-url: https://registry.npmjs.org
-      - name: Check the source matches the existing release
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tag="v$(node -p 'require("./package.json").version')"
-          gh release view "$tag" --json isDraft --jq '.isDraft' | grep -qx false
-          git fetch --depth=1 origin "refs/tags/$tag"
-          git diff --exit-code FETCH_HEAD HEAD -- . ':(exclude).github/workflows/publish.yml'
-      - run: npm ci
-      - run: npm run build
-      - run: node verify/pack-koreaaitel.mjs release-packages
-      - name: Publish @koreaaitel/sdk
-        run: npm publish ./release-packages/koreaaitel-sdk-*.tgz --access public --provenance

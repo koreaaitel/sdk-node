@@ -18,12 +18,12 @@
 ## 1. SDK 설치
 
 ```bash
-npm install @koreaaitel/sdk@latest
+npm install @koreaaitel/kat@latest
 ```
 
 ```bash
-npm ls @koreaaitel/sdk
-# └── @koreaaitel/sdk@0.62.2
+npm ls @koreaaitel/kat
+# └── @koreaaitel/kat@0.62.2
 ```
 
 > `0.43.0` 미만에서는 아래 설정을 전부 맞추셔도 배포 중에 전화가 끊깁니다. 버전 확인이 1번인 이유입니다.
@@ -35,9 +35,9 @@ npm ls @koreaaitel/sdk
 `serve()` 가 전부입니다. 연결·재연결·종료 절차를 SDK 가 맡습니다.
 
 ```js
-import { ClawOpsAgent } from '@koreaaitel/sdk/agent';
+import { KATAgent } from '@koreaaitel/kat/agent';
 
-const agent = new ClawOpsAgent({ from: '07012345678', session: mySession });
+const agent = new KATAgent({ from: '07012345678', session: mySession });
 
 await agent.serve();
 ```
@@ -98,10 +98,10 @@ spec:
           image: my-registry/my-agent:v1
           command: ["node", "app.js"] # 3번 참고
           env:
-            - name: KOREAAITEL_API_KEY
+            - name: KAT_API_KEY
               valueFrom:
                 secretKeyRef:
-                  name: clawops
+                  name: kat
                   key: api-key
           readinessProbe:
             exec:
@@ -319,7 +319,7 @@ await agent.serve({ drainTimeoutMs: 100_000, shutdownDeadlineMs: 110_000 }); // 
 `serve()` 대신 수명을 직접 다루실 때 쓰시는 것들입니다.
 
 ```ts
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012345678',
   session: mySession,
   onTakenOver: (code, reason) => console.log('자리를 넘겼습니다:', reason),

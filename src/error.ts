@@ -7,7 +7,7 @@
  * 그렇게 보내므로 SDK 가 임의로 정규화하지 않는다. 열린 유니온이라 목록에 없는 코드도
  * 그대로 실린다(자동완성만 돕는다).
  */
-export type ClawOpsErrorCode =
+export type KATErrorCode =
   // 발송 일반
   | 'invalid_phone'
   | 'invalid_type'
@@ -79,14 +79,14 @@ export type ClawOpsErrorCode =
   | 'NOT_FOUND'
   | (string & {});
 
-export class ClawOpsError extends Error {
+export class KATError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'ClawOpsError';
+    this.name = 'KATError';
   }
 }
 
-export class APIError extends ClawOpsError {
+export class APIError extends KATError {
   readonly request: { method: string; url: string };
 
   constructor(message: string, request: { method: string; url: string }) {
@@ -106,7 +106,7 @@ export class APIStatusError extends APIError {
    * 같은 상태 코드가 서로 다른 사유를 담는다 — 422 만 해도 수신거부(`recipient_blocked`)와
    * 할당량 초과(`quota_exceeded`)가 갈리고, 한글 문구로 구분하면 문구가 바뀔 때 깨진다.
    */
-  readonly code: ClawOpsErrorCode | undefined;
+  readonly code: KATErrorCode | undefined;
 
   constructor(
     message: string,
@@ -124,7 +124,7 @@ export class APIStatusError extends APIError {
 }
 
 /** 응답 본문에서 `code` 를 꺼낸다. 문자열이 아니면 없는 것으로 본다. */
-function extractErrorCode(body: unknown): ClawOpsErrorCode | undefined {
+function extractErrorCode(body: unknown): KATErrorCode | undefined {
   const code = (body as { code?: unknown } | null | undefined)?.code;
   return typeof code === 'string' && code !== '' ? code : undefined;
 }
@@ -280,14 +280,14 @@ export class APIResponseValidationError extends APIError {
  * 솔라피 호환 레이어가 호출을 거절할 때 쓴다.
  * 조용히 다르게 동작하느니 여기서 멈추는 편이 낫다고 판단한 경우들이다.
  */
-export class SolapiBridgeError extends ClawOpsError {
+export class SolapiBridgeError extends KATError {
   constructor(message: string) {
     super(message);
     this.name = 'SolapiBridgeError';
   }
 }
 
-export class AgentError extends ClawOpsError {
+export class AgentError extends KATError {
   constructor(message: string) {
     super(message);
     this.name = 'AgentError';

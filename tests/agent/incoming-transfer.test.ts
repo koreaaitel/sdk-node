@@ -39,7 +39,7 @@ const media = vi.hoisted(() => {
 
 vi.mock('../../src/agent/media-ws.js', () => ({ MediaWebSocket: media.FakeMedia }));
 
-import { ClawOpsAgent } from '../../src/agent/agent.js';
+import { KATAgent } from '../../src/agent/agent.js';
 import { IncomingCall } from '../../src/agent/incoming.js';
 import { AgentConnectionError } from '../../src/error.js';
 import type { Session } from '../../src/agent/pipeline/base.js';
@@ -70,7 +70,7 @@ function build(results?: unknown[]) {
     },
     stop: async () => {},
   } as unknown as Session;
-  const agent = new ClawOpsAgent({ apiKey: 'sk_test', accountId: 'AC123', from: '07012341234', session });
+  const agent = new KATAgent({ apiKey: 'sk_test', accountId: 'AC123', from: '07012341234', session });
   const ws = new ControlWS(results);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const a = agent as any;

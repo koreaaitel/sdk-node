@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { ClawOpsError } from './error.js';
+import { KATError } from './error.js';
 
-export class WebhookVerificationError extends ClawOpsError {
+export class WebhookVerificationError extends KATError {
   constructor(message = 'Webhook 서명이 일치하지 않습니다.') {
     super(message);
     this.name = 'WebhookVerificationError';

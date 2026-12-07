@@ -1,29 +1,29 @@
 /**
- * LiveKit Agents 를 ClawOps 전화망에서 실행하는 로컬 테스트 스크립트.
+ * LiveKit Agents 를 KAT 전화망에서 실행하는 로컬 테스트 스크립트.
  *
- * LiveKit 서버도 SIP 도 없이, 관용적인 LiveKit 코드를 실제 ClawOps 번호에 얹는다.
+ * LiveKit 서버도 SIP 도 없이, 관용적인 LiveKit 코드를 실제 KAT 번호에 얹는다.
  *
  * ── 설치 ──────────────────────────────────────────────────────────
- *     npm i @teamlearners/clawops
+ *     npm i @koreaaitel/kat
  *     npm i @livekit/agents @livekit/rtc-node
  *     npm i @livekit/agents-plugin-openai          # realtime 모델
  *     npm i @livekit/agents-plugin-xai             # xAI TTS 를 쓸 때
  *     npm i @livekit/agents-plugin-cartesia        # Cartesia TTS 를 쓸 때
  *
  * ── 환경변수 ──────────────────────────────────────────────────────
- *     export CLAWOPS_API_KEY="sk_..."         # 필수
- *     export CLAWOPS_ACCOUNT_ID="AC..."        # 필수
- *     export CLAWOPS_FROM="07012341234"        # 필수 (에이전트가 받을/걸 번호)
+ *     export KAT_API_KEY="sk_..."         # 필수
+ *     export KAT_ACCOUNT_ID="AC..."        # 필수
+ *     export KAT_FROM="07012341234"        # 필수 (에이전트가 받을/걸 번호)
  *     export OPENAI_API_KEY="sk-..."           # 필수 (realtime 모델)
  *     export XAI_API_KEY="xai-..."             # 선택 (있으면 음색을 xAI TTS 로)
  *     export CARTESIA_API_KEY="sk_car_..."     # 선택 (있으면 음색을 Cartesia 로)
- *     export CLAWOPS_TO="01012345678"          # 선택 (없으면 착신 대기)
+ *     export KAT_TO="01012345678"          # 선택 (없으면 착신 대기)
  *
  * ── 실행 ──────────────────────────────────────────────────────────
  *     npx tsx examples/livekit-agent.ts
  *
- *     - CLAWOPS_TO 가 없으면: 착신 대기(serve). CLAWOPS_FROM 번호로 전화를 걸면 응답한다.
- *     - CLAWOPS_TO 가 있으면: 그 번호로 발신한다.
+ *     - KAT_TO 가 없으면: 착신 대기(serve). KAT_FROM 번호로 전화를 걸면 응답한다.
+ *     - KAT_TO 가 있으면: 그 번호로 발신한다.
  *
  * 음색 선택 우선순위: XAI_API_KEY → CARTESIA_API_KEY → (둘 다 없으면) OpenAI realtime
  * 이 음성을 직접 낸다. TTS 를 쓰는 경우 realtime 모델은 텍스트만 만든다.
@@ -33,9 +33,9 @@ import { z } from 'zod';
 import { voice, llm } from '@livekit/agents';
 import * as openai from '@livekit/agents-plugin-openai';
 
-import { ClawOpsAgent, BuiltinTool } from '@teamlearners/clawops/agent';
-import { LiveKitSession } from '@teamlearners/clawops/agent/livekit';
-import type { LiveKitCreateFn } from '@teamlearners/clawops/agent/livekit';
+import { KATAgent, BuiltinTool } from '@koreaaitel/kat/agent';
+import { LiveKitSession } from '@koreaaitel/kat/agent/livekit';
+import type { LiveKitCreateFn } from '@koreaaitel/kat/agent/livekit';
 
 // ── 유저 도구: 관용적인 LiveKit llm.tool 이 그대로 동작한다 ──
 
@@ -108,12 +108,12 @@ const create: LiveKitCreateFn = async (_call) => {
 };
 
 async function main(): Promise<void> {
-  const fromNumber = process.env['CLAWOPS_FROM'];
+  const fromNumber = process.env['KAT_FROM'];
   if (!fromNumber) {
-    throw new Error('CLAWOPS_FROM 환경변수를 설정하세요 (에이전트 번호).');
+    throw new Error('KAT_FROM 환경변수를 설정하세요 (에이전트 번호).');
   }
 
-  const agent = new ClawOpsAgent({
+  const agent = new KATAgent({
     from: fromNumber,
     session: new LiveKitSession(create),
     builtinTools: BuiltinTool.HANG_UP, // 이 예제는 hang_up 만 켠다
@@ -130,7 +130,7 @@ async function main(): Promise<void> {
     console.info(`[transcript] ${role}: ${text}`);
   });
 
-  const toNumber = process.env['CLAWOPS_TO'];
+  const toNumber = process.env['KAT_TO'];
   if (toNumber) {
     console.info(`아웃바운드: ${toNumber} 로 발신합니다...`);
     try {

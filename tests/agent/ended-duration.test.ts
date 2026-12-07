@@ -10,7 +10,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 
-import { ClawOpsAgent } from '../../src/agent/agent.js';
+import { KATAgent } from '../../src/agent/agent.js';
 import { CallSession } from '../../src/agent/session.js';
 import type { Session } from '../../src/agent/pipeline/base.js';
 
@@ -24,8 +24,8 @@ function buildSession(): Session {
   } as unknown as Session;
 }
 
-function makeAgentWithCall(callId = 'CA_x'): { agent: ClawOpsAgent; call: CallSession } {
-  const agent = new ClawOpsAgent({
+function makeAgentWithCall(callId = 'CA_x'): { agent: KATAgent; call: CallSession } {
+  const agent = new KATAgent({
     apiKey: 'sk_test',
     accountId: 'AC123',
     from: '07012341234',
@@ -44,7 +44,7 @@ function makeAgentWithCall(callId = 'CA_x'): { agent: ClawOpsAgent; call: CallSe
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const handleEnded = (agent: ClawOpsAgent, event: Record<string, unknown>) =>
+const handleEnded = (agent: KATAgent, event: Record<string, unknown>) =>
   (agent as any)._handleEnded(event);
 
 describe('CallSession.endedDuration', () => {
@@ -96,7 +96,7 @@ describe('CallSession.endedDuration', () => {
 
 describe('종료 프레임 grace', () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const awaitTerminal = (agent: ClawOpsAgent, call: CallSession) =>
+  const awaitTerminal = (agent: KATAgent, call: CallSession) =>
     (agent as any)._awaitServerTerminal(call) as Promise<void>;
 
   it('프레임이 오면 즉시 풀리고 call_end 가 값을 본다', async () => {
@@ -136,7 +136,7 @@ describe('종료 프레임 grace', () => {
     // grace 를 만들어 놓고 정리 경로에서 안 부르면 아무 효과가 없다. 파이썬 쪽에서
     // 실제로 그 상태였고 테스트가 전부 통과했다(테스트가 helper 를 직접 불렀으니까).
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const src = (ClawOpsAgent.prototype as any)._startCallSession.toString();
+    const src = (KATAgent.prototype as any)._startCallSession.toString();
     const flat = src.split(/\s+/).join(' ');
 
     // 따옴표 스타일은 트랜스파일마다 다르므로 이벤트 이름만 앵커로 쓴다.

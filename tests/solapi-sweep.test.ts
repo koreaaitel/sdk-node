@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { SolapiMessageService } from 'solapi';
-import { ClawOps } from '../src/client.js';
+import { KAT } from '../src/client.js';
 import {
   sweepFailedAlimtalk,
   RECOMMENDED_EXCLUDED_CODES,
@@ -10,8 +10,8 @@ import {
 const FROM = '07052753934';
 const MARKER = { clawopsFallback: '1' };
 
-function clawops(seen: Array<Record<string, unknown>>) {
-  return new ClawOps({
+function kat(seen: Array<Record<string, unknown>>) {
+  return new KAT({
     apiKey: 'sk_test',
     accountId: 'AC_test',
     baseURL: 'http://localhost:3000',
@@ -103,7 +103,7 @@ describe('sweepFailedAlimtalk — 무엇을 집는가', () => {
     ]);
 
     const result = await sweepFailedAlimtalk({
-      clawops: clawops(seen),
+      kat: kat(seen),
       solapi: service,
       from: FROM,
     });
@@ -120,7 +120,7 @@ describe('sweepFailedAlimtalk — 무엇을 집는가', () => {
     ]);
 
     const result = await sweepFailedAlimtalk({
-      clawops: clawops(seen),
+      kat: kat(seen),
       solapi: service,
       from: FROM,
     });
@@ -147,7 +147,7 @@ describe('sweepFailedAlimtalk — 무엇을 집는가', () => {
     ]);
 
     const result = await sweepFailedAlimtalk({
-      clawops: clawops(seen),
+      kat: kat(seen),
       solapi: service,
       from: FROM,
     });
@@ -166,7 +166,7 @@ describe('sweepFailedAlimtalk — 무엇을 집는가', () => {
     ]);
 
     const result = await sweepFailedAlimtalk({
-      clawops: clawops(seen),
+      kat: kat(seen),
       solapi: service,
       from: FROM,
     });
@@ -185,7 +185,7 @@ describe('sweepFailedAlimtalk — 무엇을 집는가', () => {
     ]);
 
     const result = await sweepFailedAlimtalk({
-      clawops: clawops(seen),
+      kat: kat(seen),
       solapi: service,
       from: FROM,
       except: RECOMMENDED_EXCLUDED_CODES,
@@ -225,7 +225,7 @@ describe('sweepFailedAlimtalk — 무엇을 집는가', () => {
     ]);
 
     const result = await sweepFailedAlimtalk({
-      clawops: clawops(seen),
+      kat: kat(seen),
       solapi: service,
       from: FROM,
       on: ['3104', '3107'],
@@ -241,7 +241,7 @@ describe('sweepFailedAlimtalk — 무엇을 집는가', () => {
     const { service } = solapiStub([row({ messageId: 'MK1', statusCode: '3104', text: 'a' })]);
 
     const result = await sweepFailedAlimtalk({
-      clawops: clawops(seen),
+      kat: kat(seen),
       solapi: service,
       from: FROM,
       on: [],
@@ -260,7 +260,7 @@ describe('sweepFailedAlimtalk — 무엇을 집는가', () => {
     ]);
 
     const result = await sweepFailedAlimtalk({
-      clawops: clawops(seen),
+      kat: kat(seen),
       solapi: service,
       from: FROM,
       on: ['3108'],
@@ -288,7 +288,7 @@ describe('sweepFailedAlimtalk — 문구 복원', () => {
       { T1: '템플릿 본문' },
     );
 
-    await sweepFailedAlimtalk({ clawops: clawops(seen), solapi: service, from: FROM });
+    await sweepFailedAlimtalk({ kat: kat(seen), solapi: service, from: FROM });
 
     expect(seen[0]!.Body).toBe('지정 문구');
     expect(templateCalls).toEqual([]);
@@ -308,7 +308,7 @@ describe('sweepFailedAlimtalk — 문구 복원', () => {
       { T1: '#{고객명}님 주문이 접수되었습니다' },
     );
 
-    await sweepFailedAlimtalk({ clawops: clawops(seen), solapi: service, from: FROM });
+    await sweepFailedAlimtalk({ kat: kat(seen), solapi: service, from: FROM });
 
     expect(seen[0]!.Body).toBe('홍길동님 주문이 접수되었습니다');
     expect(templateCalls).toEqual(['T1']);
@@ -330,7 +330,7 @@ describe('sweepFailedAlimtalk — 문구 복원', () => {
     );
 
     const result = await sweepFailedAlimtalk({
-      clawops: clawops(seen),
+      kat: kat(seen),
       solapi: service,
       from: FROM,
       onBlocked: (event) => blocked.push(event),
@@ -347,16 +347,16 @@ describe('sweepFailedAlimtalk — 다시 보내지 않는다', () => {
     const seen: Array<Record<string, unknown>> = [];
     const rows = [row({ messageId: 'MK1', statusCode: '3104', text: '주문 접수' })];
     const { service, queries } = solapiStub(rows);
-    const client = clawops(seen);
+    const client = kat(seen);
 
-    const first = await sweepFailedAlimtalk({ clawops: client, solapi: service, from: FROM });
+    const first = await sweepFailedAlimtalk({ kat: client, solapi: service, from: FROM });
     expect(seen).toHaveLength(1);
     expect(first.cursor.updatedAt).toBe(UPDATED_AT);
     expect(first.cursor.seen).toEqual(['MK1']);
 
     // 같은 데이터가 다시 조회돼도 커서의 경계 목록이 막는다
     const second = await sweepFailedAlimtalk({
-      clawops: client,
+      kat: client,
       solapi: service,
       from: FROM,
       cursor: first.cursor,
@@ -374,7 +374,7 @@ describe('sweepFailedAlimtalk — 다시 보내지 않는다', () => {
     ]);
 
     const result = await sweepFailedAlimtalk({
-      clawops: clawops(seen),
+      kat: kat(seen),
       solapi: service,
       from: FROM,
       skip: (messageId) => messageId === 'MK1',
@@ -389,11 +389,11 @@ describe('sweepFailedAlimtalk — 다시 보내지 않는다', () => {
     const { service } = solapiStub([
       row({ messageId: 'MK1', statusCode: '3104', text: '주문 접수' }),
     ]);
-    const client = clawops(seen);
+    const client = kat(seen);
 
     // 프로세스 재시작 — 커서 없이 두 번 돈다
-    await sweepFailedAlimtalk({ clawops: client, solapi: service, from: FROM });
-    await sweepFailedAlimtalk({ clawops: client, solapi: service, from: FROM });
+    await sweepFailedAlimtalk({ kat: client, solapi: service, from: FROM });
+    await sweepFailedAlimtalk({ kat: client, solapi: service, from: FROM });
 
     expect(seen).toHaveLength(2); // 요청은 두 번 나갔지만
     expect(seen[0]!.IdempotencyKey).toBe('solapi:MK1');
@@ -405,7 +405,7 @@ describe('sweepFailedAlimtalk — 다시 보내지 않는다', () => {
     const { service, queries } = solapiStub([]);
 
     await sweepFailedAlimtalk({
-      clawops: clawops(seen),
+      kat: kat(seen),
       solapi: service,
       from: FROM,
       lookbackMs: 3_600_000,
@@ -424,7 +424,7 @@ describe('SweepCursor 는 직렬화 가능하다', () => {
     const { service } = solapiStub([row({ messageId: 'MK1', statusCode: '3104', text: 'x' })]);
 
     const result = await sweepFailedAlimtalk({
-      clawops: clawops(seen),
+      kat: kat(seen),
       solapi: service,
       from: FROM,
     });
@@ -443,7 +443,7 @@ describe('sweepFailedAlimtalk — 경계 상황', () => {
     ]);
 
     const result = await sweepFailedAlimtalk({
-      clawops: clawops(seen),
+      kat: kat(seen),
       solapi: service,
       from: FROM,
       onBlocked: (event) => blocked.push(event),
@@ -480,7 +480,7 @@ describe('sweepFailedAlimtalk — 경계 상황', () => {
 
     const before: SweepCursor = { updatedAt: CREATED_AT, seen: [] };
     const result = await sweepFailedAlimtalk({
-      clawops: clawops(seen),
+      kat: kat(seen),
       solapi: service,
       from: FROM,
       cursor: before,
@@ -496,7 +496,7 @@ describe('sweepFailedAlimtalk — 경계 상황', () => {
     const { service, queries } = solapiStub([]);
 
     await sweepFailedAlimtalk({
-      clawops: clawops(seen),
+      kat: kat(seen),
       solapi: service,
       from: FROM,
       types: ['ATA', 'CTA'],
@@ -513,7 +513,7 @@ describe('sweepFailedAlimtalk — 경계 상황', () => {
 
     // `Number(process.env.X)` 가 미설정 시 0 이 되는 흔한 경로
     const result = await sweepFailedAlimtalk({
-      clawops: clawops(seen),
+      kat: kat(seen),
       solapi: service,
       from: FROM,
       concurrency: 0,
@@ -534,7 +534,7 @@ describe('sweepFailedAlimtalk — 조용히 틀리지 않는다', () => {
     ]);
 
     const result = await sweepFailedAlimtalk({
-      clawops: clawops(seen),
+      kat: kat(seen),
       solapi: service,
       from: FROM,
       onBlocked: (event) => blocked.push(event),
@@ -551,7 +551,7 @@ describe('sweepFailedAlimtalk — 조용히 틀리지 않는다', () => {
     const long_ago = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
     await sweepFailedAlimtalk({
-      clawops: clawops(seen),
+      kat: kat(seen),
       solapi: service,
       from: FROM,
       cursor: { updatedAt: long_ago, seen: [] },
@@ -565,23 +565,23 @@ describe('sweepFailedAlimtalk — 조용히 틀리지 않는다', () => {
   it('커서의 seen 이 스윕마다 부풀지 않는다', async () => {
     const seen: Array<Record<string, unknown>> = [];
     const { service } = solapiStub([row({ messageId: 'MK1', statusCode: '4000', text: 'x' })]);
-    const client = clawops(seen);
+    const client = kat(seen);
 
-    let cursor = (await sweepFailedAlimtalk({ clawops: client, solapi: service, from: FROM }))
+    let cursor = (await sweepFailedAlimtalk({ kat: client, solapi: service, from: FROM }))
       .cursor;
     const first = cursor.seen.length;
-    cursor = (await sweepFailedAlimtalk({ clawops: client, solapi: service, from: FROM, cursor }))
+    cursor = (await sweepFailedAlimtalk({ kat: client, solapi: service, from: FROM, cursor }))
       .cursor;
-    cursor = (await sweepFailedAlimtalk({ clawops: client, solapi: service, from: FROM, cursor }))
+    cursor = (await sweepFailedAlimtalk({ kat: client, solapi: service, from: FROM, cursor }))
       .cursor;
 
     expect(cursor.seen.length).toBe(first);
   });
 
-  it('ClawOps 가 거절하면 스윕을 멈추지 않고 그 건만 알린다', async () => {
+  it('KAT 가 거절하면 스윕을 멈추지 않고 그 건만 알린다', async () => {
     const seen: Array<Record<string, unknown>> = [];
     const blocked: Array<{ reason: string }> = [];
-    const rejecting = new ClawOps({
+    const rejecting = new KAT({
       apiKey: 'sk_test',
       accountId: 'AC_test',
       baseURL: 'http://localhost:3000',
@@ -600,7 +600,7 @@ describe('sweepFailedAlimtalk — 조용히 틀리지 않는다', () => {
 
     // 한 건이 던지면 커서가 안 옮겨져 대체발송이 영영 진행되지 않는다
     const result = await sweepFailedAlimtalk({
-      clawops: rejecting,
+      kat: rejecting,
       solapi: service,
       from: FROM,
       onBlocked: (event) => blocked.push(event),
@@ -638,7 +638,7 @@ describe('sweepFailedAlimtalk — 조용히 틀리지 않는다', () => {
     } as unknown as SolapiMessageService;
 
     const result = await sweepFailedAlimtalk({
-      clawops: clawops(seen),
+      kat: kat(seen),
       solapi: service,
       from: FROM,
       onBlocked: (event) => blocked.push(event),

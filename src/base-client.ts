@@ -10,7 +10,7 @@ import {
   APIConnectionError,
   APIResponseValidationError,
   APITimeoutError,
-  ClawOpsError,
+  KATError,
   makeStatusError,
 } from './error.js';
 import { VERSION } from './version.js';
@@ -22,11 +22,11 @@ function validateBaseUrl(url: string): string {
   try {
     parsed = new URL(url);
   } catch {
-    throw new ClawOpsError(`Invalid base_url: ${url}`);
+    throw new KATError(`Invalid base_url: ${url}`);
   }
   if (parsed.protocol === 'https:') return url;
   if (parsed.protocol === 'http:' && LOCALHOST_HOSTS.has(parsed.hostname)) return url;
-  throw new ClawOpsError(
+  throw new KATError(
     `base_url은 HTTPS를 사용해야 합니다 (받은 값: '${url}'). ` +
       `로컬 개발 시에는 http://localhost를 사용할 수 있습니다.`,
   );
@@ -81,7 +81,7 @@ export class APIClient {
       Authorization: `Bearer ${this._apiKey}`,
       'Content-Type': 'application/json',
       Accept: 'application/json',
-      'User-Agent': `claw-ops-node/${VERSION}`,
+      'User-Agent': `kat-node/${VERSION}`,
       ...this._defaultHeaders,
     };
     if (extra) Object.assign(headers, extra);

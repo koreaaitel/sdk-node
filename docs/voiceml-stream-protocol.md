@@ -1,6 +1,6 @@
 # VoiceML Stream WebSocket Protocol
 
-ClawOps의 `<Connect><Stream>` VoiceML verb 또는 Agent Media WebSocket을 통해 실시간 오디오를 송수신하기 위한 WebSocket 프로토콜.
+KAT의 `<Connect><Stream>` VoiceML verb 또는 Agent Media WebSocket을 통해 실시간 오디오를 송수신하기 위한 WebSocket 프로토콜.
 
 ## 연결
 
@@ -235,7 +235,7 @@ WebSocket 연결 성공.
 
 ## Twilio Media Streams와의 차이
 
-| 항목 | Twilio | ClawOps |
+| 항목 | Twilio | KAT |
 |------|--------|---------|
 | 오디오 코덱 | mulaw 8kHz | mulaw 8kHz |
 | ID 필드명 | accountSid, callSid, streamSid | accountId, callId, streamId |

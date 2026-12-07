@@ -1,5 +1,5 @@
 /**
- * LiveKit AudioInput/AudioOutput <-> ClawOps Media WS 브리지.
+ * LiveKit AudioInput/AudioOutput <-> KAT Media WS 브리지.
  *
  * LiveKit 의 AgentSession 은 room 없이도 동작한다 — `session.input.audio` /
  * `session.output.audio` 에 커스텀 구현을 꽂으면 된다. 이 모듈이 그 구현이다.
@@ -10,7 +10,7 @@
  *
  * 참조 구현: agents-js `voice/console_io.ts` 의 `TcpAudioInput`/`TcpAudioOutput` —
  * 같은 문제(비-WebRTC transport 를 AgentSession 에 물리기)를 푸는 LiveKit 자신의 코드다.
- * ⚠️ Python(clawops-python) 과 달리 agents-js 는 `AudioInput` 베이스와
+ * ⚠️ Python SDK(sdk-python) 와 달리 agents-js 는 `AudioInput` 베이스와
  * `TranscriptionSynchronizer` 를 public export 하지 않는다. 그래서
  *   - AudioInput 은 구조적으로 구현(ReadableStream 노출)하고,
  *   - 재생 완료(playout) 판정은 `TcpAudioOutput` 과 동일한 Future 핸드셰이크로 하되
@@ -40,14 +40,14 @@ export const ULAW_SILENCE_BYTE = 0xff;
 const MARK_TIMEOUT_MARGIN_MS = 10_000;
 /** mark 대기 timeout = 밀어넣은 오디오 길이(ms) + 이 여유. */
 
-/** ClawOpsAudioOutput 이 오디오를 흘려보내는 대상(실 통화 또는 prewarm 버퍼)의 최소 계약. */
+/** KATAudioOutput 이 오디오를 흘려보내는 대상(실 통화 또는 prewarm 버퍼)의 최소 계약. */
 interface AudioSink {
   sendAudio(audio: Buffer): void | Promise<void>;
   clearAudio(): void;
 }
 
 /** 외부에서 참조할 인스턴스 타입 (실제 클래스는 optional dep 로드 후 팩토리에서 정의된다). */
-export interface ClawOpsAudioInputInstance {
+export interface KATAudioInputInstance {
   readonly stream: unknown;
   pushUlaw(ulaw: Buffer): void;
   pushAudio(audio: Buffer): void;
@@ -57,16 +57,16 @@ export interface ClawOpsAudioInputInstance {
   onDetached(): void;
 }
 
-export interface ClawOpsAudioOutputInstance {
+export interface KATAudioOutputInstance {
   setCall(call: CallSession): void;
   close(): void;
   // AudioOutput 상속 메서드(captureFrame/flush/clearBuffer/onPlaybackStarted/...)는
   // 프레임워크가 호출하므로 여기 노출하지 않는다.
 }
 
-export interface ClawOpsIO {
-  ClawOpsAudioInput: new (profile?: MediaProfile) => ClawOpsAudioInputInstance;
-  ClawOpsAudioOutput: new (call: AudioSink, profile?: MediaProfile) => ClawOpsAudioOutputInstance;
+export interface KATIO {
+  KATAudioInput: new (profile?: MediaProfile) => KATAudioInputInstance;
+  KATAudioOutput: new (call: AudioSink, profile?: MediaProfile) => KATAudioOutputInstance;
 }
 
 /** 외부 resolve 를 노출하는 1회성 Deferred (agents-js 의 non-exported `Future` 대응). */
@@ -89,7 +89,7 @@ class Deferred<T = void> {
   }
 }
 
-let _cached: ClawOpsIO | null = null;
+let _cached: KATIO | null = null;
 
 /**
  * agents-js / rtc-node 를 동적 로드해 IO 클래스를 정의한다 (1회 캐시).
@@ -97,7 +97,7 @@ let _cached: ClawOpsIO | null = null;
  * 클래스가 `voice.AudioOutput`(optional dep)을 상속하므로 top-level 이 아니라
  * import 성공 후 팩토리 안에서 정의해야 한다.
  */
-export async function loadClawOpsIO(): Promise<ClawOpsIO> {
+export async function loadKATIO(): Promise<KATIO> {
   if (_cached) return _cached;
 
   // 두 optional dep 를 병렬 로드한다 (독립적, boot 1회).
@@ -127,7 +127,7 @@ export async function loadClawOpsIO(): Promise<ClawOpsIO> {
    * 실제로 읽는 계약(`.stream` + onAttached/onDetached/close)만 구조적으로 구현한다.
    * `session.input.audio = <this>` 로 꽂으면 프레임워크가 `.stream` 을 소비한다.
    */
-  class ClawOpsAudioInput implements ClawOpsAudioInputInstance {
+  class KATAudioInput implements KATAudioInputInstance {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     private _controller: ReadableStreamDefaultController<any> | null = null;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -205,7 +205,7 @@ export async function loadClawOpsIO(): Promise<ClawOpsIO> {
    *
    * 구조는 agents-js `TcpAudioOutput` 을 따르고, 재생 완료 신호만 broker 대신 mark 로 받는다.
    */
-  class ClawOpsAudioOutput extends AudioOutputBase implements ClawOpsAudioOutputInstance {
+  class KATAudioOutput extends AudioOutputBase implements KATAudioOutputInstance {
     private _call: AudioSink;
     private _pushedDurationMs = 0;
     private _captureStartedAt = 0;
@@ -395,6 +395,6 @@ export async function loadClawOpsIO(): Promise<ClawOpsIO> {
     }
   }
 
-  _cached = { ClawOpsAudioInput, ClawOpsAudioOutput };
+  _cached = { KATAudioInput, KATAudioOutput };
   return _cached;
 }

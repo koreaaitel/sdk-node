@@ -1,5 +1,5 @@
-export { ClawOps } from './client.js';
-export type { ClawOpsOptions } from './client.js';
+export { KAT } from './client.js';
+export type { KATOptions } from './client.js';
 export { default } from './client-default.js';
 
 export { APIClient } from './base-client.js';
@@ -8,7 +8,7 @@ export type { APIClientOptions } from './base-client.js';
 export { VERSION } from './version.js';
 
 export {
-  ClawOpsError,
+  KATError,
   APIError,
   APIStatusError,
   APIConnectionError,
@@ -28,7 +28,7 @@ export {
   AgentAuthRejectedError,
   SolapiBridgeError,
 } from './error.js';
-export type { ClawOpsErrorCode } from './error.js';
+export type { KATErrorCode } from './error.js';
 
 export { WebhookVerificationError, Webhooks } from './webhooks.js';
 

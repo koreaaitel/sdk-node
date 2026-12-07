@@ -33,10 +33,10 @@ describe('Tracing', () => {
     resetTracingConfig();
   });
 
-  it('TracingConfig default values (enabled=false, serviceName=clawops-agent)', () => {
+  it('TracingConfig default values (enabled=false, serviceName=kat-agent)', () => {
     const config = getTracingConfig();
     expect(config.enabled).toBe(false);
-    expect(config.serviceName).toBe('clawops-agent');
+    expect(config.serviceName).toBe('kat-agent');
   });
 
   it('TracingConfig custom values', () => {
@@ -47,31 +47,31 @@ describe('Tracing', () => {
   });
 
   it('Call attributes exist', () => {
-    expect(ATTR_CALL_ID).toBe('clawops.call.id');
-    expect(ATTR_CALL_FROM).toBe('clawops.call.from');
-    expect(ATTR_CALL_TO).toBe('clawops.call.to');
-    expect(ATTR_CALL_DURATION).toBe('clawops.call.duration');
-    expect(ATTR_CALL_DIRECTION).toBe('clawops.call.direction');
-    expect(ATTR_CALL_STATUS).toBe('clawops.call.status');
+    expect(ATTR_CALL_ID).toBe('kat.call.id');
+    expect(ATTR_CALL_FROM).toBe('kat.call.from');
+    expect(ATTR_CALL_TO).toBe('kat.call.to');
+    expect(ATTR_CALL_DURATION).toBe('kat.call.duration');
+    expect(ATTR_CALL_DIRECTION).toBe('kat.call.direction');
+    expect(ATTR_CALL_STATUS).toBe('kat.call.status');
   });
 
   it('LLM attributes exist', () => {
-    expect(ATTR_LLM_PROVIDER).toBe('clawops.llm.provider');
-    expect(ATTR_LLM_MODEL).toBe('clawops.llm.model');
-    expect(ATTR_LLM_PROMPT_TOKENS).toBe('clawops.llm.prompt_tokens');
-    expect(ATTR_LLM_COMPLETION_TOKENS).toBe('clawops.llm.completion_tokens');
-    expect(ATTR_LLM_TOTAL_TOKENS).toBe('clawops.llm.total_tokens');
+    expect(ATTR_LLM_PROVIDER).toBe('kat.llm.provider');
+    expect(ATTR_LLM_MODEL).toBe('kat.llm.model');
+    expect(ATTR_LLM_PROMPT_TOKENS).toBe('kat.llm.prompt_tokens');
+    expect(ATTR_LLM_COMPLETION_TOKENS).toBe('kat.llm.completion_tokens');
+    expect(ATTR_LLM_TOTAL_TOKENS).toBe('kat.llm.total_tokens');
   });
 
   it('MCP attributes exist', () => {
-    expect(ATTR_MCP_SERVER_TYPE).toBe('clawops.mcp.server_type');
-    expect(ATTR_MCP_SERVER_NAME).toBe('clawops.mcp.server_name');
+    expect(ATTR_MCP_SERVER_TYPE).toBe('kat.mcp.server_type');
+    expect(ATTR_MCP_SERVER_NAME).toBe('kat.mcp.server_name');
   });
 
   it('Tool attributes exist', () => {
-    expect(ATTR_TOOL_NAME).toBe('clawops.tool.name');
-    expect(ATTR_TOOL_RESULT).toBe('clawops.tool.result');
-    expect(ATTR_TOOL_ERROR).toBe('clawops.tool.error');
+    expect(ATTR_TOOL_NAME).toBe('kat.tool.name');
+    expect(ATTR_TOOL_RESULT).toBe('kat.tool.result');
+    expect(ATTR_TOOL_ERROR).toBe('kat.tool.error');
   });
 
   it('startSpan returns no-op span when tracing disabled', async () => {
@@ -104,17 +104,17 @@ describe('Tracing', () => {
     resetTracingConfig();
     config = getTracingConfig();
     expect(config.enabled).toBe(false);
-    expect(config.serviceName).toBe('clawops-agent');
+    expect(config.serviceName).toBe('kat-agent');
   });
 
   it('multiple attribute categories are exported', () => {
     // Agent attributes
-    expect(ATTR_AGENT_ID).toBe('clawops.agent.id');
-    expect(ATTR_AGENT_SESSION_TYPE).toBe('clawops.agent.session_type');
+    expect(ATTR_AGENT_ID).toBe('kat.agent.id');
+    expect(ATTR_AGENT_SESSION_TYPE).toBe('kat.agent.session_type');
     // STT/TTS
-    expect(ATTR_STT_PROVIDER).toBe('clawops.stt.provider');
-    expect(ATTR_TTS_PROVIDER).toBe('clawops.tts.provider');
+    expect(ATTR_STT_PROVIDER).toBe('kat.stt.provider');
+    expect(ATTR_TTS_PROVIDER).toBe('kat.tts.provider');
     // Audio
-    expect(ATTR_AUDIO_SAMPLE_RATE).toBe('clawops.audio.sample_rate');
+    expect(ATTR_AUDIO_SAMPLE_RATE).toBe('kat.audio.sample_rate');
   });
 });

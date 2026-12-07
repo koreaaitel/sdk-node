@@ -88,7 +88,7 @@ export const GPT_LIVE_TIMING = {
   pollMs: 100,
   playoutLimitMs: 5000,
   silencePumpMs: 100,
-  /** ClawOpsAgent 의 prewarm 상한(10초)보다 짧게 — 넘기면 에이전트가 start() 로 다시 시작한다. */
+  /** KATAgent 의 prewarm 상한(10초)보다 짧게 — 넘기면 에이전트가 start() 로 다시 시작한다. */
   startTimeoutMs: 8000,
   closeTimeoutMs: 5000,
   reconnectBackoffMs: [500, 1000, 2000, 4000],
@@ -470,7 +470,7 @@ export class GPTLive implements Session {
     this._onDelegation = options.onDelegation;
   }
 
-  // ── ClawOpsAgent 가 부르는 setter ──
+  // ── KATAgent 가 부르는 setter ──
 
   setLogger(logger: Logger): void {
     this._log = logger;

@@ -1,5 +1,73 @@
 # Changelog
 
+## 1.0.0 (2026-12-07)
+
+패키지와 공개 이름을 KAT(한국AI통신, koreaaitel.com) 브랜드로 바꾼 메이저 릴리스입니다. 서버 API·URL·헤더·응답 JSON 은 바뀌지 않았고, 동작도 0.68.0 과 같습니다. 옛 이름 별칭은 두지 않으므로 아래대로 import 와 클래스 이름을 바꿔 주세요.
+
+### Breaking
+
+- **패키지 이름이 `@koreaaitel/kat` 하나로 바뀌었습니다.** `@teamlearners/clawops`·`@koreaaitel/sdk` 는 0.68.0 에서 멈추고 더 이상 새 버전을 내지 않습니다. 하위 경로(`/agent`, `/agent/livekit`, `/solapi`)는 그대로입니다.
+- **공개 클래스·타입·함수 이름의 `ClawOps` 가 `KAT` 로 바뀌었습니다.**
+
+  | 0.x | 1.0.0 |
+  |---|---|
+  | `ClawOps` (기본 내보내기 포함) | `KAT` |
+  | `ClawOpsOptions` | `KATOptions` |
+  | `ClawOpsError` | `KATError` |
+  | `ClawOpsErrorCode` | `KATErrorCode` |
+  | `ClawOpsAgent` | `KATAgent` |
+  | `ClawOpsAgentOptions` | `KATAgentOptions` |
+  | `NumberlessClawOpsAgentOptions` | `NumberlessKATAgentOptions` |
+  | `ClawOpsMessageService` (`/solapi`) | `KATMessageService` |
+  | `ClawOpsMessageServiceOptions` | `KATMessageServiceOptions` |
+  | `ClawOpsMessageServiceConstructor` | `KATMessageServiceConstructor` |
+  | `ClawOpsTextOnlyService` | `KATTextOnlyService` |
+  | `CLAWOPS_FAILURE_STATUS_CODE` (`/solapi`) | `KAT_FAILURE_STATUS_CODE` |
+  | `createClawOpsPhoneTools` (`/agent/livekit`) | `createKATPhoneTools` |
+  | `ClawOpsPhoneTools` | `KATPhoneTools` |
+  | `loadClawOpsIO` | `loadKATIO` |
+  | `ClawOpsIO` | `KATIO` |
+  | `ClawOpsAudioInput` / `ClawOpsAudioInputInstance` | `KATAudioInput` / `KATAudioInputInstance` |
+  | `ClawOpsAudioOutput` / `ClawOpsAudioOutputInstance` | `KATAudioOutput` / `KATAudioOutputInstance` |
+
+- **솔라피 호환(`/solapi`) 옵션 키 `clawops` 가 `kat` 로 바뀌었습니다.** `new KATMessageService({ kat, from })`, `sweepFailedAlimtalk({ kat, solapi, from })`.
+- 솔라피 호환이 SDK 에서 만든 실패 항목의 `statusCode` 가 `'CLAWOPS'` 에서 `'KAT'` 로, 자체 `groupId` 접두어가 `CLAWOPS-` 에서 `KAT-` 로 바뀌었습니다. 값을 문자열로 비교하던 코드는 `KAT_FAILURE_STATUS_CODE` 상수를 쓰세요.
+- `User-Agent` 가 `kat-node/<버전>` 입니다(이전 `claw-ops-node/<버전>`).
+- 관측 이름이 바뀌었습니다: OpenTelemetry 속성 접두어 `clawops.*` → `kat.*`, 기본 `serviceName` `clawops-agent` → `kat-agent`, pino 로거 이름 `clawops.agent` → `kat.agent`. 대시보드·알림 조건이 옛 이름을 쓰고 있다면 함께 바꿔 주세요.
+
+### 환경변수
+
+- `KAT_API_KEY`·`KAT_ACCOUNT_ID`·`KAT_BASE_URL`·`KAT_READY_FILE`·`KAT_GEMINI_DEBUG` 를 먼저 읽습니다.
+- 없으면 예전 이름을 그대로 읽습니다: `KOREAAITEL_API_KEY`·`KOREAAITEL_ACCOUNT_ID`·`KOREAAITEL_BASE_URL`, 그다음 `CLAWOPS_API_KEY`·`CLAWOPS_ACCOUNT_ID`·`CLAWOPS_BASE_URL`·`CLAWOPS_READY_FILE`·`CLAWOPS_GEMINI_DEBUG`. 이미 배포된 런타임은 환경변수를 바꾸지 않아도 됩니다.
+
+### 바뀌지 않은 것
+
+- API 주소·경로, HTTP 헤더(`X-ClawOps-*`), 웹훅 서명, 응답 JSON 키, 서버 오류 코드.
+- 준비 상태 표시 파일 기본 경로 `/tmp/clawops-ready`(배포 프로브가 이 경로를 봅니다).
+- 솔라피 `customFields` 키 `clawopsFallbackText`(대체 문구 기본 키)와 `clawopsFallback`(대체발송 표시). 이미 보낸 메시지·템플릿과 맞물려 있어 유지합니다.
+
+### 옮기는 방법
+
+1. 패키지를 바꿉니다.
+   ```bash
+   npm uninstall @teamlearners/clawops @koreaaitel/sdk
+   npm install @koreaaitel/kat
+   ```
+2. import 경로를 바꿉니다: `@teamlearners/clawops` · `@koreaaitel/sdk` → `@koreaaitel/kat` (하위 경로는 그대로).
+3. 위 표대로 이름을 바꿉니다. 대부분 `ClawOps` → `KAT` 치환으로 끝납니다.
+   ```ts
+   // 0.x
+   import ClawOps from '@teamlearners/clawops';
+   import { ClawOpsAgent } from '@teamlearners/clawops/agent';
+   const client = new ClawOps();
+   // 1.0.0
+   import KAT from '@koreaaitel/kat';
+   import { KATAgent } from '@koreaaitel/kat/agent';
+   const client = new KAT();
+   ```
+4. `/solapi` 를 쓰면 옵션 키 `clawops` 를 `kat` 로 바꿉니다.
+5. (선택) 환경변수를 `KAT_*` 로 바꿉니다. 바꾸지 않아도 동작합니다.
+
 ## 0.68.0 (2026-12-02)
 
 ### Added

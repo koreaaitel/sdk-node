@@ -29,7 +29,7 @@ vi.mock('@livekit/agents', () => {
     onPlaybackFinished(_o: unknown): void {}
     clearBuffer(): void {}
   }
-  // loadClawOpsIO 가 만지는 로거 API 표면 — loggerOptions 가 truthy 면 init 을 건너뛴다.
+  // loadKATIO 가 만지는 로거 API 표면 — loggerOptions 가 truthy 면 init 을 건너뛴다.
   return {
     voice: { AudioOutput },
     initializeLogger: () => {},
@@ -38,7 +38,7 @@ vi.mock('@livekit/agents', () => {
 });
 
 import { AudioFrame } from '@livekit/rtc-node';
-import { loadClawOpsIO } from '../../src/agent/livekit/io.js';
+import { loadKATIO } from '../../src/agent/livekit/io.js';
 
 function makeFrame(samples: number): unknown {
   return new AudioFrame(new Int16Array(samples), 8000, 1, samples);
@@ -46,10 +46,10 @@ function makeFrame(samples: number): unknown {
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-describe('ClawOpsAudioInput', () => {
+describe('KATAudioInput', () => {
   it('pushUlaw → 스트림에 AudioFrame 을 넣고, endInput → 스트림 종료', async () => {
-    const { ClawOpsAudioInput } = await loadClawOpsIO();
-    const input = new ClawOpsAudioInput();
+    const { KATAudioInput } = await loadKATIO();
+    const input = new KATAudioInput();
     const reader = (input.stream as ReadableStream<any>).getReader();
 
     input.pushUlaw(Buffer.alloc(160, 0xff)); // 160 μ-law 바이트 → 160 샘플
@@ -64,9 +64,9 @@ describe('ClawOpsAudioInput', () => {
   });
 });
 
-describe('ClawOpsAudioOutput', () => {
+describe('KATAudioOutput', () => {
   it('captureFrame → 160바이트 μ-law 프레임으로 잘라 보내고 onPlaybackStarted 는 1회', async () => {
-    const { ClawOpsAudioOutput } = await loadClawOpsIO();
+    const { KATAudioOutput } = await loadKATIO();
     const sink = {
       sent: [] as Buffer[],
       sendAudio(b: Buffer) {
@@ -74,7 +74,7 @@ describe('ClawOpsAudioOutput', () => {
       },
       clearAudio() {},
     };
-    const out = new ClawOpsAudioOutput(sink as any);
+    const out = new KATAudioOutput(sink as any);
     const started = vi.spyOn(out as any, 'onPlaybackStarted');
 
     await (out as any).captureFrame(makeFrame(320)); // 320샘플 → 320 μ-law → 2×160 프레임
@@ -87,7 +87,7 @@ describe('ClawOpsAudioOutput', () => {
   });
 
   it('flush → mark 펜스 (echo 수신 시 interrupted=false)', async () => {
-    const { ClawOpsAudioOutput } = await loadClawOpsIO();
+    const { KATAudioOutput } = await loadKATIO();
     const media = {
       sendAudio(_b: Buffer) {},
       clearAudio() {},
@@ -96,7 +96,7 @@ describe('ClawOpsAudioOutput', () => {
       _sendMark: vi.fn((_n: string) => {}),
       _waitForMark: vi.fn(async (_n: string, _t: number) => {}), // 즉시 resolve = mark echo
     };
-    const out = new ClawOpsAudioOutput(media as any);
+    const out = new KATAudioOutput(media as any);
     const finished = vi.spyOn(out as any, 'onPlaybackFinished');
 
     await (out as any).captureFrame(makeFrame(160));
@@ -110,7 +110,7 @@ describe('ClawOpsAudioOutput', () => {
   });
 
   it('clearBuffer(barge-in) → clearAudio 호출 + interrupted=true 로 마감', async () => {
-    const { ClawOpsAudioOutput } = await loadClawOpsIO();
+    const { KATAudioOutput } = await loadKATIO();
     const media = {
       sendAudio(_b: Buffer) {},
       clearAudio: vi.fn(),
@@ -119,7 +119,7 @@ describe('ClawOpsAudioOutput', () => {
       _sendMark: vi.fn((_n: string) => {}),
       _waitForMark: vi.fn(() => new Promise<void>(() => {})), // 절대 resolve 안 함
     };
-    const out = new ClawOpsAudioOutput(media as any);
+    const out = new KATAudioOutput(media as any);
     const finished = vi.spyOn(out as any, 'onPlaybackFinished');
 
     await (out as any).captureFrame(makeFrame(160));
@@ -136,11 +136,11 @@ describe('ClawOpsAudioOutput', () => {
 describe('explicit PCM16 16kHz profile', () => {
   it('preserves a full second of 5kHz PCM in both directions', async () => {
     const { MediaProfile } = await import('../../src/agent/media-profile.js');
-    const { ClawOpsAudioInput, ClawOpsAudioOutput } = await loadClawOpsIO();
+    const { KATAudioInput, KATAudioOutput } = await loadKATIO();
     const samples = Int16Array.from({ length: 16000 }, (_, i) => Math.round(10000 * Math.sin(2 * Math.PI * 5000 * i / 16000)));
     const sink = { sent: [] as Buffer[], sendAudio(b: Buffer) { this.sent.push(Buffer.from(b)); }, clearAudio() {} };
-    const out = new ClawOpsAudioOutput(sink, MediaProfile.PCM_S16LE_16000);
-    const input = new ClawOpsAudioInput(MediaProfile.PCM_S16LE_16000);
+    const out = new KATAudioOutput(sink, MediaProfile.PCM_S16LE_16000);
+    const input = new KATAudioInput(MediaProfile.PCM_S16LE_16000);
     try {
       await (out as any).captureFrame(new AudioFrame(samples, 16000, 1, samples.length));
       expect(sink.sent).toHaveLength(50);
@@ -159,9 +159,9 @@ describe('explicit PCM16 16kHz profile', () => {
   });
   it('rejects a wrong sample rate without sending bytes', async () => {
     const { MediaProfile } = await import('../../src/agent/media-profile.js');
-    const { ClawOpsAudioOutput } = await loadClawOpsIO();
+    const { KATAudioOutput } = await loadKATIO();
     const sendAudio = vi.fn();
-    const out = new ClawOpsAudioOutput({ sendAudio, clearAudio() {} }, MediaProfile.PCM_S16LE_16000);
+    const out = new KATAudioOutput({ sendAudio, clearAudio() {} }, MediaProfile.PCM_S16LE_16000);
     try {
       await expect((out as any).captureFrame(makeFrame(160))).rejects.toThrow('PCM16');
       expect(sendAudio).not.toHaveBeenCalled();
@@ -171,12 +171,12 @@ describe('explicit PCM16 16kHz profile', () => {
 
 it('PCM16 tail uses zeros and a single mark completion with correct duration', async () => {
   const { MediaProfile } = await import('../../src/agent/media-profile.js');
-  const { ClawOpsAudioOutput } = await loadClawOpsIO();
+  const { KATAudioOutput } = await loadKATIO();
   const sent: Buffer[] = [];
   const call = { sendAudio(b: Buffer) { sent.push(Buffer.from(b)); }, clearAudio() {},
     _isTransportConnected: () => true, _flushTransport: async () => {},
     _sendMark: vi.fn(), _waitForMark: async () => {} };
-  const out = new ClawOpsAudioOutput(call, MediaProfile.PCM_S16LE_16000);
+  const out = new KATAudioOutput(call, MediaProfile.PCM_S16LE_16000);
   const finished = vi.spyOn(out as any, 'onPlaybackFinished');
   try {
     await (out as any).captureFrame(new AudioFrame(new Int16Array(400).fill(1234), 16000, 1, 400));

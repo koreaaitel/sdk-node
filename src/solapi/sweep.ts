@@ -1,5 +1,5 @@
 import type { SolapiMessageService } from 'solapi';
-import type { ClawOps } from '../client.js';
+import type { KAT } from '../client.js';
 import { mapWithConcurrency, DEFAULT_CONCURRENCY } from './_concurrency.js';
 import { deliverFallback } from './_fallback.js';
 import type { FallbackInput, FallbackSource, FallbackText } from './fallback-text.js';
@@ -86,12 +86,12 @@ export type SweepBlockedEvent = {
   | Extract<FallbackText, { ok: false }>
   /** 실패했지만 대체발송 대상 코드가 아니다 — 설정 오류·야간 등 */
   | { ok: false; reason: 'code_not_eligible' }
-  /** 문구는 만들었는데 ClawOps 가 거절했다. 다음 스윕이 다시 시도한다 */
+  /** 문구는 만들었는데 KAT 가 거절했다. 다음 스윕이 다시 시도한다 */
   | { ok: false; reason: 'send_rejected' }
 );
 
 export interface SweepOptions {
-  clawops: ClawOps;
+  kat: KAT;
   solapi: SolapiMessageService;
   /** 대체발송에 쓸 기본 발신번호. 조회 결과의 from 은 솔라피 발신번호라 쓰지 않는다 */
   from: string;
@@ -260,7 +260,7 @@ export async function sweepFailedAlimtalk(options: SweepOptions): Promise<SweepR
       return deliverFallback(
         { source: row, to, from: options.from, idempotencyKey: `solapi:${row.messageId}` },
         options.solapi,
-        { clawops: options.clawops, field: options.fallbackField, cache: templateCache },
+        { kat: options.kat, field: options.fallbackField, cache: templateCache },
       );
     },
   );
@@ -292,7 +292,7 @@ export async function sweepFailedAlimtalk(options: SweepOptions): Promise<SweepR
       options.onBlocked?.(
         delivery.status === 'blocked'
           ? { messageId, to, statusCode, ...delivery.reason }
-          : // 문구는 만들었는데 ClawOps 가 거절했다. 다음 스윕이 다시 시도하고,
+          : // 문구는 만들었는데 KAT 가 거절했다. 다음 스윕이 다시 시도하고,
             // 멱등키가 같아 중복 발송은 되지 않는다
             { messageId, to, statusCode, ok: false, reason: 'send_rejected' },
       );

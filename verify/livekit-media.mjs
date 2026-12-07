@@ -1,13 +1,13 @@
 // Real optional LiveKit runtime (no room, model, SIP, network call, or mocks).
 import assert from 'node:assert/strict';
-import { loadClawOpsIO } from '../dist/agent/livekit/index.js';
+import { loadKATIO } from '../dist/agent/livekit/index.js';
 import { AudioFrame } from '@livekit/rtc-node';
-const io = await loadClawOpsIO();
+const io = await loadKATIO();
 for (const [profile, rate, hz] of [['mulaw_8000', 8000, 1000], ['pcm_s16le_16000', 16000, 5000]]) {
   const chunks = [];
   const sink = { sendAudio: b => chunks.push(Buffer.from(b)), clearAudio() {} };
-  const out = new io.ClawOpsAudioOutput(sink, profile);
-  const input = new io.ClawOpsAudioInput(profile);
+  const out = new io.KATAudioOutput(sink, profile);
+  const input = new io.KATAudioInput(profile);
   const samples = Int16Array.from({ length: rate }, (_, i) => Math.round(10000 * Math.sin(2 * Math.PI * hz * i / rate)));
   try {
     await out.captureFrame(new AudioFrame(samples, rate, 1, samples.length));

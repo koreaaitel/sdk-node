@@ -1,4 +1,4 @@
-/** 한 번에 띄우는 ClawOps 요청 수. 솔라피의 배치 한 번이 우리에겐 요청 N 번이 된다 */
+/** 한 번에 띄우는 KAT 요청 수. 솔라피의 배치 한 번이 우리에겐 요청 N 번이 된다 */
 export const DEFAULT_CONCURRENCY = 10;
 
 /**

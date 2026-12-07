@@ -5,9 +5,9 @@
 ## 설정
 
 ```typescript
-import { ClawOpsAgent, OpenAIRealtime } from '@koreaaitel/sdk/agent';
+import { KATAgent, OpenAIRealtime } from '@koreaaitel/kat/agent';
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new OpenAIRealtime({
     systemPrompt: '상담원입니다.',

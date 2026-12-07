@@ -143,7 +143,7 @@ export class CallSession {
   _transferConnectionLost: (() => { promise: Promise<void>; cancel: () => void }) | null = null;
   /** @internal */ _isTransportConnected: (() => boolean) | null = null;
   /**
-   * @internal Media WS playout 마커 훅. LiveKit(`ClawOpsAudioOutput`)이 재생 완료
+   * @internal Media WS playout 마커 훅. LiveKit(`KATAudioOutput`)이 재생 완료
    * 판정(mark echo)과 barge-in 절단 위치 계산에 쓴다. 다른 세션 타입은 읽지 않는다.
    * prewarm 중(BufferingCall)에는 바인딩되지 않아 null 이다.
    */
@@ -159,7 +159,7 @@ export class CallSession {
   /** @internal */ _waitPlayedOut: ((timeoutMs: number, signal?: AbortSignal) => Promise<boolean>) | null = null;
   /**
    * @internal 키패드 자동 전달(=collectDtmf 가 안 걸린 입력)의 버퍼. 통화별로 들고 있어야
-   * 동시 통화의 키가 서로 섞이지 않는다. 확정·전달은 ClawOpsAgent 가 한다 — 규칙이 에이전트 설정이라서다.
+   * 동시 통화의 키가 서로 섞이지 않는다. 확정·전달은 KATAgent 가 한다 — 규칙이 에이전트 설정이라서다.
    */
   /** @internal */ _passiveDtmfBuffer: string[] = [];
   /** @internal */ _passiveDtmfTimer: ReturnType<typeof setTimeout> | null = null;
@@ -302,7 +302,7 @@ export class CallSession {
 
   /** @internal 수집 중인 collectDtmf 에 키를 넘긴다.
    *
-   * ClawOpsAgent 는 수집이 열려 있을 때만 부른다. 구간 밖 키는 모델에 자동 전달되므로 여기까지
+   * KATAgent 는 수집이 열려 있을 때만 부른다. 구간 밖 키는 모델에 자동 전달되므로 여기까지
    * 오면 같은 키가 두 경로로 간다 — 동의 때 누른 `1` 이 다음 수집의 첫 자리가 돼 「1534」 가 나왔다. */
   _routeDtmf(digit: string): void {
     if (this._dtmfCollectorActive && this._dtmfResolvers.length > 0) {
@@ -322,7 +322,7 @@ export class CallSession {
    *
    * 대기는 **안내 음성이 다 재생된 뒤**부터 센다(Twilio `<Gather>` 와 같다). 모델은 안내 텍스트를
    * 다 만든 순간 이 도구를 부르지만 발신자 쪽에선 음성이 아직 10초 넘게 남아 있을 수 있다 — 그때부터
-   * 세면 누를 틈도 없이 빈 값으로 끝난다. 재생 중에 누른 첫 키는 그대로 받고(안내는 ClawOpsAgent 가
+   * 세면 누를 틈도 없이 빈 값으로 끝난다. 재생 중에 누른 첫 키는 그대로 받고(안내는 KATAgent 가
    * 끊는다), 그 순간부터 센다.
    *
    * 수집이 열린 **뒤에** 누른 키만 받는다. 그 전에 누른 키는 모델에 자동 전달된다.

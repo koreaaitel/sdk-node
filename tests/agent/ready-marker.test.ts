@@ -27,15 +27,15 @@ const fakeLog = () => {
   return { log: { warn, info: vi.fn(), debug: vi.fn() } as unknown as Logger, warn };
 };
 
-const saved = process.env.CLAWOPS_READY_FILE;
+const saved = process.env.KAT_READY_FILE;
 afterEach(() => {
-  if (saved === undefined) delete process.env.CLAWOPS_READY_FILE;
-  else process.env.CLAWOPS_READY_FILE = saved;
+  if (saved === undefined) delete process.env.KAT_READY_FILE;
+  else process.env.KAT_READY_FILE = saved;
 });
 
 function markerPath(): string {
-  const p = join(mkdtempSync(join(tmpdir(), 'clawops-ready-')), 'ready');
-  process.env.CLAWOPS_READY_FILE = p;
+  const p = join(mkdtempSync(join(tmpdir(), 'kat-ready-')), 'ready');
+  process.env.KAT_READY_FILE = p;
   return p;
 }
 
@@ -69,13 +69,13 @@ describe('readiness marker', () => {
 
   it('an empty value turns it off', () => {
     const p = markerPath();
-    process.env.CLAWOPS_READY_FILE = '';
+    process.env.KAT_READY_FILE = '';
     writeReadyMarker(fakeLog().log);
     expect(existsSync(p)).toBe(false);
   });
 
   it('an unwritable path does not block startup, and is not silent', () => {
-    process.env.CLAWOPS_READY_FILE = '/this/path/cannot/exist/ready';
+    process.env.KAT_READY_FILE = '/this/path/cannot/exist/ready';
     const { log, warn } = fakeLog();
     expect(() => writeReadyMarker(log)).not.toThrow();
     // Staying quiet means the probe never passes and nobody knows why.

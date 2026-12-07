@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { ClawOps } from '../src/client.js';
+import { KAT } from '../src/client.js';
 
 function createClient(mockFetch: typeof fetch) {
-  return new ClawOps({
+  return new KAT({
     apiKey: 'sk_test',
     accountId: 'AC_test',
     fetch: mockFetch,

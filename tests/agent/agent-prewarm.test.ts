@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 
-import { ClawOpsAgent } from '../../src/agent/agent.js';
+import { KATAgent } from '../../src/agent/agent.js';
 import type { Session } from '../../src/agent/pipeline/base.js';
 
 function buildMockSession(): Session & { prewarm: ReturnType<typeof vi.fn> } {
@@ -15,7 +15,7 @@ function buildMockSession(): Session & { prewarm: ReturnType<typeof vi.fn> } {
 }
 
 function buildAgent(session: Session) {
-  return new ClawOpsAgent({
+  return new KATAgent({
     apiKey: 'sk_test',
     accountId: 'AC123',
     from: '07012341234',
@@ -23,7 +23,7 @@ function buildAgent(session: Session) {
   });
 }
 
-describe('ClawOpsAgent outbound prewarm', () => {
+describe('KATAgent outbound prewarm', () => {
   it('handleOutboundReady starts session.prewarm() in background', async () => {
     const sess = buildMockSession();
     const agent = buildAgent(sess);
@@ -143,7 +143,7 @@ describe('ClawOpsAgent outbound prewarm', () => {
 
   it('prewarmEnabled=false skips prewarm at outbound_ready (Python mirror)', async () => {
     const sess = buildMockSession();
-    const agent = new ClawOpsAgent({
+    const agent = new KATAgent({
       apiKey: 'sk_test',
       accountId: 'AC123',
       from: '07012341234',
@@ -207,7 +207,7 @@ describe('ClawOpsAgent outbound prewarm', () => {
       child: () => fakeLogger,
       level: 'info',
     };
-    const agent = new ClawOpsAgent({
+    const agent = new KATAgent({
       apiKey: 'sk_test',
       accountId: 'AC123',
       from: '07012341234',
@@ -241,7 +241,7 @@ describe('ClawOpsAgent outbound prewarm', () => {
       child: () => fakeLogger,
       level: 'info',
     };
-    const agent = new ClawOpsAgent({
+    const agent = new KATAgent({
       apiKey: 'sk_test',
       accountId: 'AC123',
       from: '07012341234',

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 
 import {
-  createClawOpsPhoneTools,
+  createKATPhoneTools,
   HANG_UP_FAREWELL_PROMPT,
 } from '../../src/agent/livekit/toolset.js';
 import { BuiltinTool } from '../../src/agent/builtin-tool.js';
@@ -29,16 +29,16 @@ function toolNames(phone: { toolset: any }): string[] {
   return phone.toolset.tools.map((t: any) => t.name);
 }
 
-describe('createClawOpsPhoneTools', () => {
+describe('createKATPhoneTools', () => {
   it('enabled 셋에 든 도구만 노출한다', () => {
-    const phone = createClawOpsPhoneTools(fakeLlm(), {
+    const phone = createKATPhoneTools(fakeLlm(), {
       enabled: new Set([BuiltinTool.HANG_UP]),
     });
     expect(toolNames(phone)).toEqual(['hang_up']);
   });
 
   it('네 개 전부 활성화하면 모두 노출한다', () => {
-    const phone = createClawOpsPhoneTools(fakeLlm(), {
+    const phone = createKATPhoneTools(fakeLlm(), {
       enabled: new Set([
         BuiltinTool.HANG_UP,
         BuiltinTool.COLLECT_DTMF,
@@ -52,7 +52,7 @@ describe('createClawOpsPhoneTools', () => {
   });
 
   it('excludeNames 에 든 도구는 뺀다 (유저 도구 이름 충돌)', () => {
-    const phone = createClawOpsPhoneTools(fakeLlm(), {
+    const phone = createKATPhoneTools(fakeLlm(), {
       enabled: new Set([BuiltinTool.HANG_UP, BuiltinTool.SEND_DTMF]),
       excludeNames: new Set(['hang_up']),
     });
@@ -61,7 +61,7 @@ describe('createClawOpsPhoneTools', () => {
 
   it('hang_up/transfer_call 은 IGNORE_ON_ENTER, 나머지는 flag 없음', () => {
     const llm = fakeLlm();
-    const phone = createClawOpsPhoneTools(llm, {
+    const phone = createKATPhoneTools(llm, {
       enabled: new Set([BuiltinTool.HANG_UP, BuiltinTool.SEND_DTMF, BuiltinTool.TRANSFER_CALL]),
     });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -72,14 +72,14 @@ describe('createClawOpsPhoneTools', () => {
   });
 
   it('setCall 전에 실행하면 에러를 던진다', async () => {
-    const phone = createClawOpsPhoneTools(fakeLlm(), { enabled: new Set([BuiltinTool.HANG_UP]) });
+    const phone = createKATPhoneTools(fakeLlm(), { enabled: new Set([BuiltinTool.HANG_UP]) });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const hangUp = (phone.toolset as any).tools[0] as any;
     await expect(hangUp.execute({})).rejects.toThrow('통화가 아직 연결되지 않았습니다');
   });
 
   it('setCall 후 실행하면 executeBuiltinTool 로 위임한다 (hang_up → call.hangup)', async () => {
-    const phone = createClawOpsPhoneTools(fakeLlm(), { enabled: new Set([BuiltinTool.HANG_UP]) });
+    const phone = createKATPhoneTools(fakeLlm(), { enabled: new Set([BuiltinTool.HANG_UP]) });
     const call = { hangup: vi.fn(async () => {}) };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     phone.setCall(call as any);
@@ -147,7 +147,7 @@ describe('createClawOpsPhoneTools', () => {
     }
 
     function setup() {
-      const phone = createClawOpsPhoneTools(fakeLlm(), {
+      const phone = createKATPhoneTools(fakeLlm(), {
         enabled: new Set([BuiltinTool.HANG_UP]),
       });
       const call = { hangup: vi.fn(async () => {}) };
@@ -307,7 +307,7 @@ describe('createClawOpsPhoneTools', () => {
     });
 
     it('인사 도중 상대가 먼저 끊어 닫힌 회선이어도 뒤에서 끊는 작업이 예외를 흘리지 않는다', async () => {
-      const phone = createClawOpsPhoneTools(fakeLlm(), { enabled: new Set([BuiltinTool.HANG_UP]) });
+      const phone = createKATPhoneTools(fakeLlm(), { enabled: new Set([BuiltinTool.HANG_UP]) });
       const call = { hangup: vi.fn(async () => { throw new Error('media ws closed'); }) };
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       phone.setCall(call as any);

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { z } from 'zod';
 import { APIClient } from '../src/base-client.js';
 import {
-  ClawOpsError,
+  KATError,
   NotFoundError,
   AuthenticationError,
   InternalServerError,
@@ -53,7 +53,7 @@ describe('APIClient', () => {
         Authorization: 'Bearer sk_test_key',
         'Content-Type': 'application/json',
         Accept: 'application/json',
-        'User-Agent': `claw-ops-node/${VERSION}`,
+        'User-Agent': `kat-node/${VERSION}`,
       });
     });
 
@@ -342,13 +342,13 @@ describe('APIClient', () => {
             baseURL: 'http://api.example.com',
             maxRetries: 0,
           }),
-      ).toThrow(ClawOpsError);
+      ).toThrow(KATError);
     });
 
     it('rejects invalid URLs', () => {
       expect(
         () => new APIClient({ apiKey: 'sk_test', baseURL: 'not-a-url', maxRetries: 0 }),
-      ).toThrow(ClawOpsError);
+      ).toThrow(KATError);
     });
   });
 

@@ -183,7 +183,7 @@ export function warnIfSignalsBlocked(
  * The contents carry the pid and start time, so a stale marker says who left it.
  */
 export function writeReadyMarker(log: Logger): void {
-  const path = process.env.CLAWOPS_READY_FILE ?? DEFAULT_READY_FILE;
+  const path = process.env.KAT_READY_FILE ?? process.env.CLAWOPS_READY_FILE ?? DEFAULT_READY_FILE;
   if (!path) return;
   try {
     writeFileSync(path, `pid=${process.pid} since=${Math.floor(Date.now() / 1000)}\n`);
@@ -193,14 +193,14 @@ export function writeReadyMarker(log: Logger): void {
     log.warn(
       `Could not write the readiness marker (${path}): ${(err as Error).message}. ` +
         'If you use a readinessProbe it will never pass — mount a writable volume ' +
-        '(an emptyDir will do) or point CLAWOPS_READY_FILE somewhere writable.',
+        '(an emptyDir will do) or point KAT_READY_FILE somewhere writable.',
     );
   }
 }
 
 /** Mark this process as no longer taking new calls (handover, drain, shutdown). */
 export function removeReadyMarker(): void {
-  const path = process.env.CLAWOPS_READY_FILE ?? DEFAULT_READY_FILE;
+  const path = process.env.KAT_READY_FILE ?? process.env.CLAWOPS_READY_FILE ?? DEFAULT_READY_FILE;
   if (!path) return;
   try {
     unlinkSync(path);
@@ -216,10 +216,10 @@ export function removeReadyMarker(): void {
  * marker, i.e. the moment the connection starts. Later than that and it deletes the marker
  * that was just written.
  *
- * `CLAWOPS_READY_FILE` overrides the path; an empty value turns this off.
+ * `KAT_READY_FILE` (legacy `CLAWOPS_READY_FILE`) overrides the path; an empty value turns this off.
  */
 export function clearStaleReadyMarker(log?: Logger): void {
-  const path = process.env.CLAWOPS_READY_FILE ?? DEFAULT_READY_FILE;
+  const path = process.env.KAT_READY_FILE ?? process.env.CLAWOPS_READY_FILE ?? DEFAULT_READY_FILE;
   if (!path) return;
   try {
     unlinkSync(path);

@@ -3,7 +3,7 @@
 ## 전체 구조
 
 ```
-ClawOpsAgent
+KATAgent
 ├── connect()              # Control WS 연결 (논블로킹)
 ├── serve()                # connect + 시그널 대기 + auto disconnect
 ├── disconnect()           # 연결 해제
@@ -66,7 +66,7 @@ ClawOpsAgent
 
 ## 세션 타입
 
-`ClawOpsAgent`의 `session` 옵션으로 세션 타입을 지정합니다:
+`KATAgent`의 `session` 옵션으로 세션 타입을 지정합니다:
 
 ```typescript
 // OpenAI Realtime API
@@ -106,8 +106,8 @@ PCM16 16kHz (STT 입력) / PCM16 24kHz (TTS 출력)
 
 | 변수 | 설명 | 필수 여부 |
 |------|------|-----------|
-| `KOREAAITEL_API_KEY` | ClawOps API 키 (`sk_...`) | 예 |
-| `KOREAAITEL_ACCOUNT_ID` | 계정 ID (`AC...`) | 예 |
+| `KAT_API_KEY` | KAT API 키 (`sk_...`) | 예 |
+| `KAT_ACCOUNT_ID` | 계정 ID (`AC...`) | 예 |
 | `OPENAI_API_KEY` | OpenAI API 키 | OpenAI Realtime 사용 시 |
 | `GOOGLE_API_KEY` | Google API 키 | Gemini Realtime / GeminiLLM (Google AI) 사용 시 |
 | `GOOGLE_GENAI_USE_VERTEXAI` | `true` 설정 시 Vertex AI 사용 | Gemini Vertex AI 사용 시 (`GOOGLE_API_KEY` 대체) |
@@ -115,4 +115,4 @@ PCM16 16kHz (STT 입력) / PCM16 24kHz (TTS 출력)
 | `GOOGLE_CLOUD_LOCATION` | GCP 리전 (예: `us-central1`) | Gemini Vertex AI 사용 시 |
 | `DEEPGRAM_API_KEY` | Deepgram API 키 | DeepgramSTT 사용 시 |
 | `ELEVENLABS_API_KEY` | ElevenLabs API 키 | ElevenLabsTTS 사용 시 |
-| `KOREAAITEL_BASE_URL` | API 기본 URL | 아니오 |
+| `KAT_BASE_URL` | API 기본 URL | 아니오 |

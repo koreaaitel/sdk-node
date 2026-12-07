@@ -1,5 +1,5 @@
 /**
- * ClawOpsAgent - main agent class for handling voice calls.
+ * KATAgent - main agent class for handling voice calls.
  */
 
 import { DEFAULT_BASE_URL } from '../constants.js';
@@ -157,10 +157,10 @@ export interface ToolConfig {
   holdAudio?: boolean | string | Buffer;
 }
 
-export interface ClawOpsAgentOptions {
-  /** API key. Falls back to KOREAAITEL_API_KEY, then CLAWOPS_API_KEY. */
+export interface KATAgentOptions {
+  /** API key. Falls back to KAT_API_KEY, then KOREAAITEL_API_KEY, then CLAWOPS_API_KEY. */
   apiKey?: string;
-  /** Account ID. Falls back to KOREAAITEL_ACCOUNT_ID, then CLAWOPS_ACCOUNT_ID. */
+  /** Account ID. Falls back to KAT_ACCOUNT_ID, then KOREAAITEL_ACCOUNT_ID, then CLAWOPS_ACCOUNT_ID. */
   accountId?: string;
   /** API base URL. */
   baseUrl?: string;
@@ -237,13 +237,13 @@ export interface ClawOpsAgentOptions {
  * Account-scoped SDK connection for outbound calls using shared 010.
  * Reuse the same identifier across restarts.
  */
-export interface NumberlessClawOpsAgentOptions extends Omit<ClawOpsAgentOptions, 'from' | 'sdkAgentId'> {
+export interface NumberlessKATAgentOptions extends Omit<KATAgentOptions, 'from' | 'sdkAgentId'> {
   from?: never;
   /** 1–64 ASCII letters, digits, hyphens or underscores, starting with a letter or digit. */
   sdkAgentId: string;
 }
 
-export class ClawOpsAgent {
+export class KATAgent {
   private _apiKey: string;
   private _accountId: string;
   private _baseUrl: string;
@@ -305,9 +305,9 @@ export class ClawOpsAgent {
   /** 모든 발신에 적용되는 AMD default. call() 인자로 호출별 override 가능. */
   private _machineDetection?: 'Enable' | 'Hangup';
 
-  constructor(options: ClawOpsAgentOptions | NumberlessClawOpsAgentOptions) {
-    this._apiKey = options.apiKey ?? process.env['KOREAAITEL_API_KEY'] ?? process.env['CLAWOPS_API_KEY'] ?? '';
-    this._accountId = options.accountId ?? process.env['KOREAAITEL_ACCOUNT_ID'] ?? process.env['CLAWOPS_ACCOUNT_ID'] ?? '';
+  constructor(options: KATAgentOptions | NumberlessKATAgentOptions) {
+    this._apiKey = options.apiKey ?? process.env['KAT_API_KEY'] ?? process.env['KOREAAITEL_API_KEY'] ?? process.env['CLAWOPS_API_KEY'] ?? '';
+    this._accountId = options.accountId ?? process.env['KAT_ACCOUNT_ID'] ?? process.env['KOREAAITEL_ACCOUNT_ID'] ?? process.env['CLAWOPS_ACCOUNT_ID'] ?? '';
     this._baseUrl = options.baseUrl ?? DEFAULT_BASE_URL;
     this._fromNumber = options.from ?? '';
     this._sdkAgentId = options.sdkAgentId;
@@ -344,8 +344,8 @@ export class ClawOpsAgent {
     if (this._passiveDtmfMaxDigits !== null && (!Number.isInteger(this._passiveDtmfMaxDigits) || this._passiveDtmfMaxDigits < 1)) {
       throw new AgentError('passiveDtmfMaxDigits must be an integer >= 1 or null');
     }
-    this._rxGain = ClawOpsAgent._validateGain('rxGain', options.rxGain ?? 1.0);
-    this._txGain = ClawOpsAgent._validateGain('txGain', options.txGain ?? 1.0);
+    this._rxGain = KATAgent._validateGain('rxGain', options.rxGain ?? 1.0);
+    this._txGain = KATAgent._validateGain('txGain', options.txGain ?? 1.0);
     this._prewarmEnabled = options.prewarmEnabled ?? true;
     this._machineDetection = options.machineDetection;
     this._onTakenOver = options.onTakenOver;
@@ -456,7 +456,7 @@ export class ClawOpsAgent {
   }
 
   /**
-   * Connect to the ClawOps platform and start listening for calls.
+   * Connect to the KAT platform and start listening for calls.
    *
    * Throws `AgentAuthRejectedError` right away when the server refuses the connection (the API
    * key is revoked or expired, or the number is not this account's). Retrying gives the same
@@ -496,11 +496,11 @@ export class ClawOpsAgent {
     }
 
     if (!this._apiKey) {
-      throw new AgentError('API key is required. Set KOREAAITEL_API_KEY or pass apiKey option.');
+      throw new AgentError('API key is required. Set KAT_API_KEY or pass apiKey option.');
     }
     if (!this._accountId) {
       throw new AgentError(
-        'Account ID is required. Set KOREAAITEL_ACCOUNT_ID or pass accountId option.',
+        'Account ID is required. Set KAT_ACCOUNT_ID or pass accountId option.',
       );
     }
 
@@ -553,11 +553,11 @@ export class ClawOpsAgent {
         this._controlWs = null;
       }
       throw new AgentConnectionError(
-        `Failed to connect to ClawOps: ${err instanceof Error ? err.message : String(err)}`,
+        `Failed to connect to KAT: ${err instanceof Error ? err.message : String(err)}`,
       );
     }
 
-    this._log.info('ClawOpsAgent connected on %s', this._connectionIdentity);
+    this._log.info('KATAgent connected on %s', this._connectionIdentity);
   }
 
   /**
@@ -901,7 +901,7 @@ export class ClawOpsAgent {
     }
     this._activeSessions.clear();
     this._callSessions.clear();
-    this._log.info('ClawOpsAgent disconnected');
+    this._log.info('KATAgent disconnected');
   }
 
   /**
@@ -1586,7 +1586,7 @@ export class ClawOpsAgent {
 
   private async _startCallSession(session: CallSession, mediaWsUrl: string): Promise<void> {
     await withSpan(
-      'clawops.call_session',
+      'kat.call_session',
       {
         [ATTR_CALL_ID]: session.callId,
         [ATTR_CALL_DIRECTION]: session.direction,
@@ -1669,7 +1669,7 @@ export class ClawOpsAgent {
         session._transferConnectionLost = () =>
           this._controlWs?.connectionLost() ?? { promise: Promise.resolve(), cancel: () => {} };
 
-        // Media WS mark/flush 를 세션에 노출 — LiveKit ClawOpsAudioOutput 이 재생 완료
+        // Media WS mark/flush 를 세션에 노출 — LiveKit KATAudioOutput 이 재생 완료
         // (mark echo) 판정과 barge-in 절단 위치 계산에 쓴다. native 세션은 읽지 않는다.
         session._sendMark = (name: string) => mediaWs.sendMark(name);
         session._waitForMark = (name: string, timeoutMs: number) => mediaWs.waitForMark(name, timeoutMs);

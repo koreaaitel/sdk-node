@@ -1,6 +1,6 @@
 import type { SolapiMessageService } from 'solapi';
-import type { ClawOps } from '../client.js';
-import { clawopsType, normalizePhone } from './_message-type.js';
+import type { KAT } from '../client.js';
+import { katType, normalizePhone } from './_message-type.js';
 import {
   resolveFallbackText,
   type FallbackInput,
@@ -21,11 +21,11 @@ export type FallbackDelivery =
   | { status: 'blocked'; reason: BlockedReason }
   /** 문자로 나갔다 */
   | { status: 'sent'; source: FallbackSource; text: string; messageId: string }
-  /** 문구는 만들었지만 ClawOps 가 거절했다 */
+  /** 문구는 만들었지만 KAT 가 거절했다 */
   | { status: 'send_failed'; source: FallbackSource; text: string; error: unknown };
 
 export interface FallbackContext {
-  clawops: ClawOps;
+  kat: KAT;
   /** 대체 문구를 읽어올 customFields 키 */
   field?: string;
   /** 템플릿 본문 캐시 */
@@ -67,11 +67,11 @@ export async function deliverFallback(
 
   const subject = request.source.subject ?? undefined;
   try {
-    const created = await context.clawops.messages.create({
+    const created = await context.kat.messages.create({
       to: normalizePhone(request.to),
       from: normalizePhone(request.from),
       body: resolved.text,
-      type: clawopsType({ text: resolved.text, subject }),
+      type: katType({ text: resolved.text, subject }),
       subject,
       idempotencyKey: request.idempotencyKey,
     });

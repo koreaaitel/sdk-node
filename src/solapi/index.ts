@@ -4,9 +4,9 @@ import type {
   SendRequestConfigSchema,
   DetailGroupMessageResponse,
 } from 'solapi';
-import type { ClawOps } from '../client.js';
+import type { KAT } from '../client.js';
 import { mapWithConcurrency, DEFAULT_CONCURRENCY } from './_concurrency.js';
-import { clawopsType, normalizePhone, upperType } from './_message-type.js';
+import { katType, normalizePhone, upperType } from './_message-type.js';
 import { deliverFallback } from './_fallback.js';
 import { SolapiBridgeError } from '../error.js';
 import { type FallbackSource, type FallbackText, type SolapiMessage } from './fallback-text.js';
@@ -39,7 +39,7 @@ type GroupInfo = DetailGroupMessageResponse['groupInfo'];
 type Sent = NonNullable<DetailGroupMessageResponse['messageList']>[number];
 type Failed = DetailGroupMessageResponse['failedMessageList'][number];
 
-/** ClawOps 에 대응 개념이 없는 솔라피 집계 필드 */
+/** KAT 에 대응 개념이 없는 솔라피 집계 필드 */
 const ZERO_CASH = { requested: 0, replacement: 0, refund: 0, sum: 0 } as const;
 const CHARGE_KEYS = [
   'sms',
@@ -59,7 +59,7 @@ const NO_CHARGE = Object.fromEntries(
 ) as GroupInfo['countForCharge'];
 const NO_PROFIT = Object.fromEntries(CHARGE_KEYS.map((k) => [k, 0])) as GroupInfo['app']['profit'];
 
-/** ClawOps 가 보내는 메시지 타입 */
+/** KAT 가 보내는 메시지 타입 */
 const OURS = new Set(['SMS', 'LMS', 'MMS']);
 
 /**
@@ -84,7 +84,7 @@ const recipientsOf = (to: string | readonly string[]): readonly string[] =>
   Array.isArray(to) ? to : [to as string];
 
 /** 우리가 접수하지 못한 건임을 알리는 코드. 솔라피 코드 체계와 겹치지 않는다 */
-export const CLAWOPS_FAILURE_STATUS_CODE = 'CLAWOPS';
+export const KAT_FAILURE_STATUS_CODE = 'KAT';
 
 export interface FallbackEvent {
   to: string;
@@ -103,7 +103,7 @@ export type FallbackBlockedEvent = {
   | Extract<FallbackText, { ok: false }>
   /** 스윕에서만 — 실패했지만 대체발송 대상 코드가 아니다 */
   | { ok: false; reason: 'code_not_eligible' }
-  /** 스윕에서만 — 문구는 만들었는데 ClawOps 가 거절했다 */
+  /** 스윕에서만 — 문구는 만들었는데 KAT 가 거절했다 */
   | { ok: false; reason: 'send_rejected' }
 );
 
@@ -185,10 +185,10 @@ function normalizeFallback(config: FallbackConfig | undefined): EnabledFallback 
   return config;
 }
 
-export interface ClawOpsMessageServiceOptions {
-  /** ClawOps 클라이언트 */
-  clawops: ClawOps;
-  /** 문자 기본 발신번호. ClawOps 에 등록된 번호여야 한다 */
+export interface KATMessageServiceOptions {
+  /** KAT 클라이언트 */
+  kat: KAT;
+  /** 문자 기본 발신번호. KAT 에 등록된 번호여야 한다 */
   from: string;
   /** 알림톡·RCS 등을 계속 쓸 때 넘긴다. 없으면 문자 전용 모드 */
   solapi?: SolapiMessageService;
@@ -197,12 +197,12 @@ export interface ClawOpsMessageServiceOptions {
    * 기본은 접수 실패(1XXX)만 — 발송 실패(3XXX)까지 잡으려면 `mode: 'sweep'` 을 켠다.
    */
   fallback?: FallbackConfig;
-  /** 동시에 띄우는 ClawOps 요청 수. 기본 10 */
+  /** 동시에 띄우는 KAT 요청 수. 기본 10 */
   concurrency?: number;
 }
 
 /** solapi 는 send 만 노출하고 나머지는 감춘 문자 전용 서비스 */
-export type ClawOpsTextOnlyService = Pick<SolapiMessageService, 'send'>;
+export type KATTextOnlyService = Pick<SolapiMessageService, 'send'>;
 
 /**
  * 전건이 접수 실패하면 solapi SDK 는 결과 대신 MessageNotReceivedError 를 던진다.
@@ -218,7 +218,7 @@ function isMessageNotReceived(error: unknown): error is { failedMessageList: Fai
 }
 
 /**
- * ClawOps 로 가는 메시지가 있는데 우리가 지킬 수 없는 발송 설정이 오면 막는다.
+ * KAT 로 가는 메시지가 있는데 우리가 지킬 수 없는 발송 설정이 오면 막는다.
  * 조용히 버리면 예약 발송이 즉시 발송으로 바뀐다.
  */
 function assertConfigSupported(config: SendRequestConfigSchema | undefined): void {
@@ -228,7 +228,7 @@ function assertConfigSupported(config: SendRequestConfigSchema | undefined): voi
   if (config.allowDuplicates === false) unsupported.push('allowDuplicates: false');
   if (unsupported.length > 0) {
     throw new SolapiBridgeError(
-      `ClawOps 로 보내는 메시지에는 ${unsupported.join(', ')} 를 적용할 수 없습니다. ` +
+      `KAT 로 보내는 메시지에는 ${unsupported.join(', ')} 를 적용할 수 없습니다. ` +
         '해당 설정이 필요한 발송은 솔라피로 보내거나 호출을 분리하십시오.',
     );
   }
@@ -285,7 +285,7 @@ function makeGroupInfo(
     masterAccountId: null,
     apiVersion: '4',
     // 솔라피 그룹이 아니므로 getGroupMessages 로 조회되지 않는다. 접두사로 구분한다
-    groupId: `CLAWOPS-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
+    groupId: `KAT-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
     price: {},
     dateCreated: now,
     dateUpdated: now,
@@ -298,10 +298,10 @@ function makeGroupInfo(
 /** 어디로 보낼지 가른다. 우리가 못 보내는 첨부는 조용히 버리지 않고 여기서 막는다 */
 function partition(list: readonly SolapiMessage[]): {
   forSolapi: SolapiMessage[];
-  forClawOps: Array<{ to: string; message: SolapiMessage }>;
+  forKAT: Array<{ to: string; message: SolapiMessage }>;
 } {
   const forSolapi: SolapiMessage[] = [];
-  const forClawOps: Array<{ to: string; message: SolapiMessage }> = [];
+  const forKAT: Array<{ to: string; message: SolapiMessage }> = [];
 
   for (const message of list) {
     const type = upperType(message);
@@ -311,13 +311,13 @@ function partition(list: readonly SolapiMessage[]): {
     }
     if (message.imageId !== undefined) {
       throw new SolapiBridgeError(
-        'imageId 는 솔라피에 업로드된 파일 ID 라 ClawOps 로 전달할 수 없습니다. ' +
-          '이미지 첨부가 필요하면 ClawOps 의 mediaUrl 로 직접 발송하십시오.',
+        'imageId 는 솔라피에 업로드된 파일 ID 라 KAT 로 전달할 수 없습니다. ' +
+          '이미지 첨부가 필요하면 KAT 의 mediaUrl 로 직접 발송하십시오.',
       );
     }
-    for (const to of recipientsOf(message.to)) forClawOps.push({ to, message });
+    for (const to of recipientsOf(message.to)) forKAT.push({ to, message });
   }
-  return { forSolapi, forClawOps };
+  return { forSolapi, forKAT };
 }
 
 interface Plan {
@@ -337,8 +337,8 @@ function fallbackFrom(message: SolapiMessage | undefined): string | undefined {
   return message?.from;
 }
 
-/** ClawOps 가 거절한 건을 솔라피 실패 레코드 모양으로 옮긴다 */
-function clawopsFailure(to: string, from: string, error: unknown): Failed {
+/** KAT 가 거절한 건을 솔라피 실패 레코드 모양으로 옮긴다 */
+function katFailure(to: string, from: string, error: unknown): Failed {
   return {
     to: normalizePhone(to),
     from: normalizePhone(from),
@@ -346,7 +346,7 @@ function clawopsFailure(to: string, from: string, error: unknown): Failed {
     statusMessage: error instanceof Error ? error.message : String(error),
     country: '82',
     messageId: '',
-    statusCode: CLAWOPS_FAILURE_STATUS_CODE,
+    statusCode: KAT_FAILURE_STATUS_CODE,
     accountId: '',
   };
 }
@@ -427,23 +427,23 @@ function matchFailures(
 }
 
 function makeSend(
-  options: ClawOpsMessageServiceOptions,
+  options: KATMessageServiceOptions,
   fallbackConfig: EnabledFallback | undefined,
   templateCache: Map<string, Promise<string | undefined>>,
 ): SolapiMessageService['send'] {
   const fallbackEnabled = fallbackConfig !== undefined;
   const concurrency = options.concurrency ?? DEFAULT_CONCURRENCY;
 
-  /** 한 건을 ClawOps 로 보낸다. 실패해도 던지지 않고 결과로 알린다 */
-  const viaClawOps = async (
+  /** 한 건을 KAT 로 보낸다. 실패해도 던지지 않고 결과로 알린다 */
+  const viaKAT = async (
     to: string,
     message: { from?: string; text?: string; subject?: string; type?: unknown },
     statusMessage = '정상 접수',
   ): Promise<{ ok: true; sent: Sent } | { ok: false; failed: Failed }> => {
     const from = normalizePhone(message.from ?? options.from);
-    const type = clawopsType(message);
+    const type = katType(message);
     try {
-      const created = await options.clawops.messages.create({
+      const created = await options.kat.messages.create({
         to: normalizePhone(to),
         from,
         body: message.text ?? '',
@@ -465,7 +465,7 @@ function makeSend(
           statusMessage: error instanceof Error ? error.message : String(error),
           country: '82',
           messageId: '',
-          statusCode: CLAWOPS_FAILURE_STATUS_CODE,
+          statusCode: KAT_FAILURE_STATUS_CODE,
           accountId: '',
         },
       };
@@ -484,7 +484,7 @@ function makeSend(
       const from = fallbackFrom(job.plan?.source);
       if (from === undefined) return undefined;
       return deliverFallback({ source: job.plan!.source, to: job.failure.to, from }, solapi, {
-        clawops: options.clawops,
+        kat: options.kat,
         field: fallbackConfig?.field,
         cache: templateCache,
       });
@@ -494,7 +494,7 @@ function makeSend(
     const sent: Sent[] = [];
     const failed: Failed[] = [];
     let replacement = 0;
-    /** 대체발송을 시도했다가 ClawOps 가 거절한 건. 솔라피 실패는 이미 저쪽이 세므로 뺀다 */
+    /** 대체발송을 시도했다가 KAT 가 거절한 건. 솔라피 실패는 이미 저쪽이 세므로 뺀다 */
     let failedCount = 0;
 
     deliveries.forEach((delivery, index) => {
@@ -509,9 +509,9 @@ function makeSend(
         return;
       }
       if (delivery.status === 'send_failed') {
-        // 발송이 성공한 뒤에만 알린다. 먼저 부르면 ClawOps 가 거절한 건까지
+        // 발송이 성공한 뒤에만 알린다. 먼저 부르면 KAT 가 거절한 건까지
         // '문자로 대체발송' 로그가 남아, 운영자가 도달했다고 믿는다
-        failed.push(clawopsFailure(failure.to, options.from, delivery.error));
+        failed.push(katFailure(failure.to, options.from, delivery.error));
         failedCount += 1;
         return;
       }
@@ -533,7 +533,7 @@ function makeSend(
   return async (messages, config) => {
     // 읽기만 하므로 복사하지 않는다
     const list: readonly SolapiMessage[] = Array.isArray(messages) ? messages : [messages];
-    const { forSolapi, forClawOps } = partition(list);
+    const { forSolapi, forKAT } = partition(list);
     const sent: Sent[] = [];
     const failed: Failed[] = [];
     let replacement = 0;
@@ -545,11 +545,11 @@ function makeSend(
     // 알림톡만 있는 배치라도 접수 실패가 나면 대체 문자가 '지금' 나가버린다
     const willFallback =
       fallbackEnabled && forSolapi.some((message) => fallbackFrom(message) !== undefined);
-    if (forClawOps.length > 0 || willFallback) assertConfigSupported(config);
+    if (forKAT.length > 0 || willFallback) assertConfigSupported(config);
 
-    if (forClawOps.length > 0) {
-      for (const outcome of await mapWithConcurrency(forClawOps, concurrency, (item) =>
-        viaClawOps(item.to, item.message),
+    if (forKAT.length > 0) {
+      for (const outcome of await mapWithConcurrency(forKAT, concurrency, (item) =>
+        viaKAT(item.to, item.message),
       )) {
         if (outcome.ok) {
           sent.push(outcome.sent);
@@ -568,7 +568,7 @@ function makeSend(
       if (!solapi) {
         throw new SolapiBridgeError(
           '알림톡·RCS 를 보내려면 solapi 인스턴스를 넘겨야 합니다. ' +
-            'new ClawOpsMessageService({ solapi: new SolapiMessageService(key, secret), … })',
+            'new KATMessageService({ solapi: new SolapiMessageService(key, secret), … })',
         );
       }
 
@@ -625,7 +625,7 @@ const PROCESSED_LIMIT = 10_000;
  * 종료되지 않는 일은 없어야 한다.
  */
 function startSweepLoop(
-  options: ClawOpsMessageServiceOptions,
+  options: KATMessageServiceOptions,
   sweep: EnabledFallback & { mode: 'sweep' },
   solapi: SolapiMessageService,
   templateCache: Map<string, Promise<string | undefined>>,
@@ -639,7 +639,7 @@ function startSweepLoop(
     running = true;
     try {
       const result = await sweepFailedAlimtalk({
-        clawops: options.clawops,
+        kat: options.kat,
         solapi,
         from: options.from,
         cursor,
@@ -677,7 +677,7 @@ function startSweepLoop(
   timer.unref?.();
 }
 
-function create(options: ClawOpsMessageServiceOptions): SolapiMessageService {
+function create(options: KATMessageServiceOptions): SolapiMessageService {
   const fallbackConfig = normalizeFallback(options.fallback);
   const templateCache = new Map<string, Promise<string | undefined>>();
   const send = makeSend(options, fallbackConfig, templateCache);
@@ -725,25 +725,25 @@ function create(options: ClawOpsMessageServiceOptions): SolapiMessageService {
   return new Proxy((solapi ?? {}) as SolapiMessageService, handler);
 }
 
-interface ClawOpsMessageServiceConstructor {
+interface KATMessageServiceConstructor {
   /** solapi 를 넘기면 SolapiMessageService 와 완전히 동일한 타입 */
   new (
-    options: ClawOpsMessageServiceOptions & { solapi: SolapiMessageService },
+    options: KATMessageServiceOptions & { solapi: SolapiMessageService },
   ): SolapiMessageService;
   /** 안 넘기면 문자 전용. 솔라피 기능은 타입에 나타나지 않는다 */
-  new (options: ClawOpsMessageServiceOptions & { solapi?: undefined }): ClawOpsTextOnlyService;
+  new (options: KATMessageServiceOptions & { solapi?: undefined }): KATTextOnlyService;
   /** 있는지 런타임에만 아는 경우. 두 경우 모두에서 안전한 문자 전용 타입을 준다 */
-  new (options: ClawOpsMessageServiceOptions): ClawOpsTextOnlyService;
+  new (options: KATMessageServiceOptions): KATTextOnlyService;
 }
 
 /**
- * 솔라피 코드를 그대로 두고 문자만 ClawOps 로 보낸다.
+ * 솔라피 코드를 그대로 두고 문자만 KAT 로 보낸다.
  *
  * `new` 의 결과 타입은 `SolapiMessageService` 그 자체라 기존 코드의 타입 자리에 그대로 들어간다.
  */
-export const ClawOpsMessageService = function (
+export const KATMessageService = function (
   this: unknown,
-  options: ClawOpsMessageServiceOptions,
+  options: KATMessageServiceOptions,
 ) {
   return create(options);
-} as unknown as ClawOpsMessageServiceConstructor;
+} as unknown as KATMessageServiceConstructor;

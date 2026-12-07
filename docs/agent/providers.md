@@ -1,6 +1,6 @@
 # 제공자 호환성
 
-ClawOps Voice Agent SDK의 제공자 목록입니다. 검증 상태를 확인하고 사용하세요.
+KAT Voice Agent SDK의 제공자 목록입니다. 검증 상태를 확인하고 사용하세요.
 
 > 커스텀 제공자를 직접 구현할 수도 있습니다. [커스텀 제공자 가이드](custom-providers.md)를 참고하세요.
 
@@ -57,7 +57,7 @@ STT → LLM → TTS를 개별 조합하는 방식입니다. `PipelineSession`에
 
 ```bash
 # 코어 패키지 (모든 제공자 포함)
-npm install @koreaaitel/sdk
+npm install @koreaaitel/kat
 
 # 환경변수 설정 (사용하는 제공자만)
 OPENAI_API_KEY=sk-...               # OpenAI Realtime / LLM (검증 완료)

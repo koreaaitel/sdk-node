@@ -1,35 +1,35 @@
-# 한국AI통신 Node.js SDK
+# KAT (한국AI통신) Node.js SDK
 
-[한국AI통신](https://koreaaitel.com)(Korea AI Telecom) API 의 공식 Node.js/TypeScript 라이브러리입니다.
+KAT — [한국AI통신](https://koreaaitel.com)(Korea AI Telecom) API 의 공식 Node.js/TypeScript 라이브러리입니다.
 한국AI통신은 AI 에이전트를 위한 통화 인프라를 만드는 기간통신사업자입니다.
 문서는 [docs.koreaaitel.com](https://docs.koreaaitel.com) 에 있습니다.
 
-[![npm version](https://img.shields.io/npm/v/@koreaaitel/sdk.svg)](https://www.npmjs.com/package/@koreaaitel/sdk)
-[![Node.js 18+](https://img.shields.io/node/v/@koreaaitel/sdk.svg)](https://www.npmjs.com/package/@koreaaitel/sdk)
+[![npm version](https://img.shields.io/npm/v/@koreaaitel/kat.svg)](https://www.npmjs.com/package/@koreaaitel/kat)
+[![Node.js 18+](https://img.shields.io/node/v/@koreaaitel/kat.svg)](https://www.npmjs.com/package/@koreaaitel/kat)
 
 ## 설치
 
 ```bash
 # REST API SDK만 사용
-npm install @koreaaitel/sdk
+npm install @koreaaitel/kat
 
 # AI Agent 포함 (필요한 프로바이더를 함께 설치)
-npm install @koreaaitel/sdk ws openai                          # OpenAI Realtime 모드
-npm install @koreaaitel/sdk ws @google/genai                   # Gemini Realtime 모드
-npm install @koreaaitel/sdk ws @deepgram/sdk openai elevenlabs # Pipeline 모드 (OpenAI LLM)
-npm install @koreaaitel/sdk ws @deepgram/sdk @anthropic-ai/sdk elevenlabs # Pipeline 모드 (Anthropic LLM)
+npm install @koreaaitel/kat ws openai                          # OpenAI Realtime 모드
+npm install @koreaaitel/kat ws @google/genai                   # Gemini Realtime 모드
+npm install @koreaaitel/kat ws @deepgram/sdk openai elevenlabs # Pipeline 모드 (OpenAI LLM)
+npm install @koreaaitel/kat ws @deepgram/sdk @anthropic-ai/sdk elevenlabs # Pipeline 모드 (Anthropic LLM)
 ```
 
-기존 `npm install @teamlearners/clawops`도 지원합니다. 기존 패키지를 쓰는 프로젝트는 현재 import 경로를 계속 사용할 수 있습니다.
+0.x 의 `@teamlearners/clawops`·`@koreaaitel/sdk` 에서 옮겨 오는 방법은 [CHANGELOG 1.0.0](https://github.com/koreaaitel/sdk-node/blob/main/CHANGELOG.md#100) 을 보세요.
 
 ## AI Agent (음성 에이전트)
 
-`ClawOpsAgent`를 사용하면 한 줄로 인바운드 전화를 AI로 처리할 수 있습니다. ngrok 없이 WebSocket 역방향 연결로 동작합니다.
+`KATAgent`를 사용하면 한 줄로 인바운드 전화를 AI로 처리할 수 있습니다. ngrok 없이 WebSocket 역방향 연결로 동작합니다.
 
 ```typescript
-import { ClawOpsAgent, OpenAIRealtime } from '@koreaaitel/sdk/agent';
+import { KATAgent, OpenAIRealtime } from '@koreaaitel/kat/agent';
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new OpenAIRealtime({
     systemPrompt: '친절한 상담원입니다. 고객의 질문에 답변해주세요.',
@@ -53,13 +53,13 @@ await agent.serve(); // Ctrl+C로 종료
 
 ### Outbound 발신 Prewarm (낮은 첫 음성 latency)
 
-outbound 통화에서 상대 응답 직후 첫 음성까지의 지연을 줄이기 위해, `ClawOpsAgent` 는
+outbound 통화에서 상대 응답 직후 첫 음성까지의 지연을 줄이기 위해, `KATAgent` 는
 control WS 의 `call.outbound_ready` 이벤트 수신 즉시 LLM WebSocket 을 미리 연결하고
 첫 audio delta 를 메모리에 누적한다 (prewarm + first-audio prebuffer). media WS 가 연결되면
 누적된 chunk 를 flush 하여 사용자가 첫 음성을 빠르게 듣게 한다.
 
 ```typescript
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new OpenAIRealtime({ systemPrompt: '...' }),
   prewarmEnabled: true, // default true
@@ -72,9 +72,9 @@ const agent = new ClawOpsAgent({
 
 **한계 / 비목표**
 
-- **동시 outbound 통화 1건 가정** — `ClawOpsAgent` 1 인스턴스의 `session` 객체는 prewarm 시
+- **동시 outbound 통화 1건 가정** — `KATAgent` 1 인스턴스의 `session` 객체는 prewarm 시
   단일 `BufferingCall` 을 공유한다. 같은 인스턴스로 동시 outbound 통화를 발신하면 prewarm
-  race 가 발생할 수 있다. 다중 동시 outbound 가 필요하면 통화별로 별도 `ClawOpsAgent`
+  race 가 발생할 수 있다. 다중 동시 outbound 가 필요하면 통화별로 별도 `KATAgent`
   인스턴스를 사용하거나, session factory 패턴 도입이 필요하다 (후속 과제).
 - **Session 타입별 효과 차이** — Realtime (OpenAI / Gemini) 에서 LLM WS handshake +
   session.update 가 prewarm 으로 숨겨지므로 latency 절감 효과가 가장 크다. 반면
@@ -87,9 +87,9 @@ const agent = new ClawOpsAgent({
 발신자가 끼어들면 어떻게 할지를 모델이 스스로 정합니다. 전화 음성(μ-law 8kHz)을 변환 없이 주고받습니다.
 
 ```typescript
-import { ClawOpsAgent, GPTLive } from '@koreaaitel/sdk/agent';
+import { KATAgent, GPTLive } from '@koreaaitel/kat/agent';
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new GPTLive({
     systemPrompt: '클로숍 카페 상담원입니다. 첫 인사는 「클로숍 카페입니다」입니다.',
@@ -121,7 +121,7 @@ agent.tool('get_business_hours', '요일별 영업시간을 알려준다.', { da
 OpenAI 백엔드 모델은 쓰지 않습니다(`backend*` 설정은 무시됩니다).
 
 ```typescript
-import { ClawOpsAgent, GPTLive, type GPTLiveDelegation } from '@koreaaitel/sdk/agent';
+import { KATAgent, GPTLive, type GPTLiveDelegation } from '@koreaaitel/kat/agent';
 
 async function handle(d: GPTLiveDelegation): Promise<void> {
   // 위임에는 할 일이 적혀 오지 않습니다 — 대화가 곧 할 일입니다.
@@ -134,7 +134,7 @@ async function handle(d: GPTLiveDelegation): Promise<void> {
   }
 }
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new GPTLive({ systemPrompt: '...', delegation: 'client', onDelegation: handle }),
 });
@@ -155,9 +155,9 @@ const agent = new ClawOpsAgent({
 AI가 통화 중 다른 번호로 전환할 수 있습니다. Blind(즉시)와 Warm(안내 후) 모드를 지원합니다.
 
 ```typescript
-import { ClawOpsAgent, OpenAIRealtime, BuiltinTool } from '@koreaaitel/sdk/agent';
+import { KATAgent, OpenAIRealtime, BuiltinTool } from '@koreaaitel/kat/agent';
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new OpenAIRealtime({
     systemPrompt: '고객 문의를 처리하고, 필요하면 상담원에게 전환하세요.',
@@ -180,13 +180,13 @@ await agent.serve();
 MCP 서버를 연결하여 AI에게 외부 도구를 제공할 수 있습니다.
 
 ```bash
-npm install @koreaaitel/sdk ws @modelcontextprotocol/sdk
+npm install @koreaaitel/kat ws @modelcontextprotocol/sdk
 ```
 
 ```typescript
-import { ClawOpsAgent, OpenAIRealtime, mcpServerStdio, mcpServerHTTP } from '@koreaaitel/sdk/agent';
+import { KATAgent, OpenAIRealtime, mcpServerStdio, mcpServerHTTP } from '@koreaaitel/kat/agent';
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new OpenAIRealtime({
     systemPrompt: '상담원입니다.',
@@ -207,7 +207,7 @@ MCP 서버는 전화가 올 때마다 자동으로 시작되고, 통화 종료 �
 통화 흐름, MCP 도구 호출, LLM 세션을 OpenTelemetry로 추적할 수 있습니다.
 
 ```bash
-npm install @koreaaitel/sdk ws @opentelemetry/api @opentelemetry/sdk-trace-base @opentelemetry/exporter-trace-otlp-grpc
+npm install @koreaaitel/kat ws @opentelemetry/api @opentelemetry/sdk-trace-base @opentelemetry/exporter-trace-otlp-grpc
 ```
 
 ```typescript
@@ -219,11 +219,11 @@ const provider = new NodeTracerProvider();
 provider.addSpanProcessor(new BatchSpanProcessor(new OTLPTraceExporter()));
 provider.register();
 
-import { ClawOpsAgent, OpenAIRealtime, setTracingConfig } from '@koreaaitel/sdk/agent';
+import { KATAgent, OpenAIRealtime, setTracingConfig } from '@koreaaitel/kat/agent';
 
 setTracingConfig({ enabled: true, serviceName: 'my-call-center' });
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new OpenAIRealtime({ systemPrompt: '상담원입니다.' }),
 });
@@ -237,11 +237,11 @@ const agent = new ClawOpsAgent({
 ## REST API 사용법
 
 ```typescript
-import ClawOps from '@koreaaitel/sdk';
+import KAT from '@koreaaitel/kat';
 
-const client = new ClawOps({
-  apiKey: 'sk_...',          // 또는 KOREAAITEL_API_KEY 환경변수 사용
-  accountId: 'AC1a2b3c4d',   // 또는 KOREAAITEL_ACCOUNT_ID 환경변수 사용
+const client = new KAT({
+  apiKey: 'sk_...',          // 또는 KAT_API_KEY 환경변수 사용
+  accountId: 'AC1a2b3c4d',   // 또는 KAT_ACCOUNT_ID 환경변수 사용
 });
 ```
 
@@ -250,7 +250,7 @@ const client = new ClawOps({
 공용 010 발신이 활성화된 계정에서 보유 번호 없이 전화를 걸려면 `callerIdMode: 'shared-010'`을 지정하고, 통화를 처리할 에이전트나 콜 플로우 또는 VoiceML URL을 전달합니다. 자체 호스팅 SDK 에이전트의 연결과 발신 예제는 [공용 010 발신](docs/agent/quickstart.md#보유-번호-없이-공용-010으로-발신)을 참고하세요.
 
 ```typescript
-import type { NumberlessCallCreateParams } from '@koreaaitel/sdk';
+import type { NumberlessCallCreateParams } from '@koreaaitel/kat';
 
 const request = {
   to: '01012345678',
@@ -306,7 +306,7 @@ if (detail.status !== 'completed') {
   if (DO_NOT_RETRY.includes(detail.hangupCause ?? '')) {
     console.log(`결번 — 목록에서 제외: ${detail.to}`); // hangupCauseQ850=1, sipResponseCode=404
   } else if (detail.hangupSource === 'app' || detail.hangupSource === 'system') {
-    console.log('ClawOps 측 오류 — 재시도');
+    console.log('KAT 측 오류 — 재시도');
   } else {
     console.log(`일시적 사유(${detail.hangupCause}) — 나중에 재시도`);
   }
@@ -439,7 +439,7 @@ await client.numbers.delete('07012340001');
 // 등록된 발신번호·유예 기간인 번호·회선 수 한도
 const { senderNumbers, grace, limit } = await client.senderNumbers.list();
 
-// ClawOps에서 개통한 070번호·대표번호 등록 — 즉시 승인
+// KAT에서 개통한 070번호·대표번호 등록 — 즉시 승인
 try {
   await client.senderNumbers.create({ number: '07052358010' });
 } catch (e) {
@@ -447,7 +447,7 @@ try {
   if (!(e instanceof APIStatusError && e.code === 'sender_number_already_registered')) throw e;
 }
 
-// 삭제 — API 로는 ClawOps에서 개통한 번호만
+// 삭제 — API 로는 KAT에서 개통한 번호만
 await client.senderNumbers.delete(senderNumbers[0].id);
 ```
 
@@ -534,7 +534,7 @@ console.log(msg.type); // 'ata'
 실패로 남습니다.
 
 변수를 빠뜨리면 발송 전에 `400 kakao_variable_missing` 으로 막힙니다(카카오는 이런 요청도
-접수한 뒤 조용히 실패시키므로 ClawOps 가 미리 잡습니다). 사유는 `e.code` 로 분기하세요.
+접수한 뒤 조용히 실패시키므로 KAT 가 미리 잡습니다). 사유는 `e.code` 로 분기하세요.
 
 #### 채널 연결
 
@@ -664,26 +664,26 @@ await client.messages.create({
 
 `id` 를 잃었으면 `client.kakao.brandImages.list()` 로 되찾습니다.
 
-### 솔라피(SOLAPI) 호환 — 문자만 ClawOps 로
+### 솔라피(SOLAPI) 호환 — 문자만 KAT 로
 
-이미 솔라피 SDK 로 작성된 코드를 **그대로 두고** 문자(SMS/LMS/MMS)만 ClawOps 로 보냅니다.
+이미 솔라피 SDK 로 작성된 코드를 **그대로 두고** 문자(SMS/LMS/MMS)만 KAT 로 보냅니다.
 알림톡·친구톡·RCS 는 기존 솔라피 계정으로 계속 나갑니다.
 
 ```bash
-npm install @koreaaitel/sdk solapi
+npm install @koreaaitel/kat solapi
 ```
 
 바꾸는 곳은 **인스턴스를 만드는 한 줄**뿐입니다.
 
 ```typescript
-import { ClawOps } from '@koreaaitel/sdk';
-import { ClawOpsMessageService } from '@koreaaitel/sdk/solapi';
+import { KAT } from '@koreaaitel/kat';
+import { KATMessageService } from '@koreaaitel/kat/solapi';
 import { SolapiMessageService } from 'solapi';
 
-const messageService = new ClawOpsMessageService({
-  clawops: new ClawOps({ apiKey: process.env.KOREAAITEL_API_KEY, accountId: process.env.KOREAAITEL_ACCOUNT_ID }),
+const messageService = new KATMessageService({
+  kat: new KAT({ apiKey: process.env.KAT_API_KEY, accountId: process.env.KAT_ACCOUNT_ID }),
   solapi: new SolapiMessageService(SOLAPI_KEY, SOLAPI_SECRET), // 알림톡을 계속 쓸 때만
-  from: '07052358010',                                          // ClawOps 에 등록된 번호
+  from: '07052358010',                                          // KAT 에 등록된 번호
 });
 
 // 이 아래 호출부는 기존 코드 그대로입니다
@@ -696,9 +696,9 @@ await messageService.send({ to: '01012345678', from: '07052358010', text: '인�
 
 | 메시지 | 어디로 |
 |---|---|
-| `SMS` / `LMS` / `MMS` | **ClawOps** |
+| `SMS` / `LMS` / `MMS` | **KAT** |
 | `ATA`(알림톡) · `CTA`/`CTI`(친구톡) · `RCS_*` · `NSA` · `FAX` · `VOICE` · `BMS_*` | 솔라피 (요청을 손대지 않고 그대로 전달) |
-| `type` 미지정 | `kakaoOptions`·`rcsOptions` 같은 **vendor 옵션이 있으면 솔라피**, 없으면 ClawOps |
+| `type` 미지정 | `kakaoOptions`·`rcsOptions` 같은 **vendor 옵션이 있으면 솔라피**, 없으면 KAT |
 
 솔라피는 `type` 을 필수로 요구하지 않고 vendor 옵션으로 추론합니다. 그래서 우리도 타입 문자열이
 아니라 **실제로 실린 옵션**으로 가릅니다 — `send({ to, from, kakaoOptions })` 처럼 `type` 을 생략한
@@ -709,26 +709,26 @@ await messageService.send({ to: '01012345678', from: '07052358010', text: '인�
 `lms`, 아니면 `sms`. **솔라피의 SMS 기준과 같습니다**(솔라피 상태코드 `1029`·`1031`).
 기존 분기 로직을 그대로 옮기셔도 됩니다.
 
-⚠️ `type: 'SMS'` 로 **명시**한 본문이 90 byte 를 넘으면 ClawOps 는 `400` 으로 거절합니다.
+⚠️ `type: 'SMS'` 로 **명시**한 본문이 90 byte 를 넘으면 KAT 는 `400` 으로 거절합니다.
 통신사는 이런 본문을 거절하지 않고 **90 byte 에서 잘라서 보내므로**, 잘린 문자가 나가는 대신
 에러를 돌려줍니다. 길이가 런타임에 정해진다면 `type` 을 생략하십시오 — 알아서 `lms` 로 올라갑니다.
 
-`imageId` 는 솔라피에 업로드된 파일 ID 라 ClawOps 로 옮길 수 없습니다. 이미지가 붙은 메시지는
+`imageId` 는 솔라피에 업로드된 파일 ID 라 KAT 로 옮길 수 없습니다. 이미지가 붙은 메시지는
 조용히 텍스트만 보내지 않고 **에러를 던집니다**. 첨부가 필요하면 `client.messages.create` 의
 `mediaUrl` 로 직접 발송하십시오. 첨부 없는 `MMS` 는 위 규칙에 따라 `sms`/`lms` 로 나갑니다.
 
-거절은 모두 `SolapiBridgeError`(`ClawOpsError` 하위)로 던지므로 SDK 의 다른 에러와 함께 잡을 수 있습니다.
+거절은 모두 `SolapiBridgeError`(`KATError` 하위)로 던지므로 SDK 의 다른 에러와 함께 잡을 수 있습니다.
 
 #### 알림톡 실패 시 문자로 대체발송
 
 솔라피의 대체발송은 **솔라피에 등록된 발신번호**가 있어야 동작합니다. 그 번호가 없으면
-알림톡이 실패해도 문자가 나가지 않습니다. 이때 대체발송을 ClawOps 가 대신합니다.
+알림톡이 실패해도 문자가 나가지 않습니다. 이때 대체발송을 KAT 가 대신합니다.
 
 의도는 솔라피 API 의 값 그대로 읽습니다 — 별도 옵션이 필요 없습니다.
 
 | 보낸 값 | 동작 |
 |---|---|
-| `from` 있음 + `disableSms` 생략/`false` | 알림톡 실패 시 **ClawOps 문자로 대체발송** |
+| `from` 있음 + `disableSms` 생략/`false` | 알림톡 실패 시 **KAT 문자로 대체발송** |
 | `disableSms: true` | 대체발송하지 않음 |
 | `from` 없음 | 대체발송하지 않음 (솔라피 규칙과 동일) |
 
@@ -758,8 +758,8 @@ await messageService.send({
 `#{주문번호}` 가 그대로 찍힌 문자가 나가는 것을 막기 위해서입니다.
 
 ```typescript
-const messageService = new ClawOpsMessageService({
-  clawops, solapi, from: '07052358010',
+const messageService = new KATMessageService({
+  kat, solapi, from: '07052358010',
   fallback: {
     enabled: true,                         // 기본 true. false 면 대체발송하지 않는다
     field: 'clawopsFallbackText',          // customFields 키를 바꾸고 싶을 때
@@ -778,8 +778,8 @@ const messageService = new ClawOpsMessageService({
 접수가 성공하고 **이통사 리포트에서만** 드러납니다.
 
 ```typescript
-const messageService = new ClawOpsMessageService({
-  clawops, solapi, from: '07052358010',
+const messageService = new KATMessageService({
+  kat, solapi, from: '07052358010',
   fallback: {
     enabled: true,
     mode: 'sweep',                 // 리포트를 주기적으로 훑는다
@@ -800,7 +800,7 @@ const messageService = new ClawOpsMessageService({
 운영에 올리실 때는 반드시 지정하십시오.
 
 `onError` 는 스윕 **전체**가 실패했을 때만 불립니다. 개별 건의 실패는 `onBlocked` 로 갑니다
-(문구를 만들지 못했거나 ClawOps 가 거절한 경우) — 한 건이 실패해도 나머지는 그대로 진행됩니다.
+(문구를 만들지 못했거나 KAT 가 거절한 경우) — 한 건이 실패해도 나머지는 그대로 진행됩니다.
 
 커서를 프로세스 밖에 보관하시려면 `initialCursor` 로 넣고 `onCursor` 로 받으십시오. 재시작 후
 같은 구간을 다시 훑는 것을 줄여 줍니다(멱등키가 있어 중복 발송은 어차피 막히지만, 요청은 아낍니다).
@@ -823,7 +823,7 @@ fallback: {
 순간의 안전망입니다.
 
 알림톡 실패는 `3XXX` 로만 판정합니다 — 모르는 코드가 오면 실패로 단정하지 않고 다음 스윕에서 다시 봅니다.
-ClawOps 가 대체 문자를 거절하면 `onBlocked` 에 `reason: 'send_rejected'` 로 알리고, 다음 스윕이
+KAT 가 대체 문자를 거절하면 `onBlocked` 에 `reason: 'send_rejected'` 로 알리고, 다음 스윕이
 다시 시도합니다(멱등키가 같아 중복 발송은 되지 않습니다).
 
 ##### 어떤 코드를 대체발송할지
@@ -843,7 +843,7 @@ ClawOps 가 대체 문자를 거절하면 `onBlocked` 에 `reason: 'send_rejecte
 | 시간 규제 | `3108` | 발송 가능 시간이 아닌데 문자로 나갑니다 |
 
 ```typescript
-import { RECOMMENDED_EXCLUDED_CODES } from '@koreaaitel/sdk/solapi';
+import { RECOMMENDED_EXCLUDED_CODES } from '@koreaaitel/kat/solapi';
 
 fallback: {
   enabled: true,
@@ -861,10 +861,10 @@ fallback: {
 **상주 프로세스가 없다면**(서버리스·크론) 같은 일을 하는 함수를 직접 부르십시오.
 
 ```typescript
-import { sweepFailedAlimtalk } from '@koreaaitel/sdk/solapi';
+import { sweepFailedAlimtalk } from '@koreaaitel/kat/solapi';
 
 const result = await sweepFailedAlimtalk({
-  clawops, solapi, from: '07052358010',
+  kat, solapi, from: '07052358010',
   cursor: await loadCursor(),      // 없으면 lookback 만큼 거슬러 본다
 });
 await saveCursor(result.cursor);   // 직렬화 가능한 값만 담겨 있다
@@ -876,7 +876,7 @@ await saveCursor(result.cursor);   // 직렬화 가능한 값만 담겨 있다
 이때는 타입에서도 `send` 만 노출되어, 솔라피 전용 메서드를 부르면 **컴파일 단계에서** 막힙니다.
 
 ```typescript
-const messageService = new ClawOpsMessageService({ clawops, from: '07052358010' });
+const messageService = new KATMessageService({ kat, from: '07052358010' });
 await messageService.send({ to: '01012345678', text: '문자' });
 ```
 
@@ -890,12 +890,12 @@ await messageService.send({ to: '01012345678', text: '문자' });
   두 요청은 통과합니다. 다중 인스턴스라면 크론에서 `sweepFailedAlimtalk()` 를 한 번만 부르십시오.
 - 스윕은 알림톡 리포트가 확정된 뒤에 동작하므로 **대체발송에 지연이 있습니다**(스윕 주기 + 리포트
   확정 시간). 즉시 도달해야 하는 메시지는 처음부터 문자로 보내십시오.
-- **예약 발송·중복 제거는 지원하지 않습니다.** ClawOps 로 가는 메시지가 있는데 `scheduledDate`
+- **예약 발송·중복 제거는 지원하지 않습니다.** KAT 로 가는 메시지가 있는데 `scheduledDate`
   또는 `allowDuplicates: false` 가 오면 조용히 무시하지 않고 에러를 던집니다.
 - 문자 발송이 개별적으로 실패하면 나머지 건은 그대로 접수되고, 실패 건만
-  `failedMessageList` 에 `statusCode: 'CLAWOPS'` 로 담깁니다. 솔라피 상태 코드가 아닙니다.
-- 문자만 보낸 요청의 `groupInfo` 중 `balance`·`point`·`price`·`countForCharge` 는 ClawOps 에
-  대응 개념이 없어 **0/빈 값**이고, `groupId` 는 `CLAWOPS-` 로 시작하는 자체 값이라
+  `failedMessageList` 에 `statusCode: 'KAT'` 로 담깁니다. 솔라피 상태 코드가 아닙니다.
+- 문자만 보낸 요청의 `groupInfo` 중 `balance`·`point`·`price`·`countForCharge` 는 KAT 에
+  대응 개념이 없어 **0/빈 값**이고, `groupId` 는 `KAT-` 로 시작하는 자체 값이라
   `getGroupMessages()` 로 조회되지 않습니다.
 - 알림톡이 포함된 요청은 솔라피가 준 `groupInfo` 를 이어받되, 접수 집계
   (`total`·`registeredSuccess`·`registeredFailed`)는 우리가 보낸 문자까지 합쳐 다시 셉니다.
@@ -930,9 +930,9 @@ client.webhooks.verify({
 ## 에러 처리
 
 ```typescript
-import ClawOps, { BadRequestError, AuthenticationError, NotFoundError } from '@koreaaitel/sdk';
+import KAT, { BadRequestError, AuthenticationError, NotFoundError } from '@koreaaitel/kat';
 
-const client = new ClawOps();
+const client = new KAT();
 
 try {
   const call = await client.calls.create({ to: '01012345678', from: '07052358010', url: 'https://...' });
@@ -947,13 +947,13 @@ try {
 }
 ```
 
-모든 에러는 `ClawOpsError`를 상속합니다. HTTP 에러는 `status`, `code`, `body` 속성을 제공합니다.
+모든 에러는 `KATError`를 상속합니다. HTTP 에러는 `status`, `code`, `body` 속성을 제공합니다.
 
 **사유는 `code` 로 분기하세요** — 한 상태 코드가 서로 다른 사유를 담고, 한글 메시지는 바뀔 수
 있습니다. 서버가 `code` 를 싣지 않은 응답에서는 `undefined` 입니다.
 
 ```typescript
-import { UnprocessableEntityError } from '@koreaaitel/sdk';
+import { UnprocessableEntityError } from '@koreaaitel/kat';
 
 try {
   await client.messages.create({ to, from, kakao: { channelId, templateId, variables } });
@@ -984,10 +984,10 @@ try {
 기본적으로 `408`, `409`, `429`, `500+` 에러 시 지수 백오프로 최대 2회 재시도합니다.
 
 ```typescript
-const client = new ClawOps({ maxRetries: 5 });
+const client = new KAT({ maxRetries: 5 });
 
 // 재시도 비활성화
-const client = new ClawOps({ maxRetries: 0 });
+const client = new KAT({ maxRetries: 0 });
 ```
 
 ### 타임아웃
@@ -995,7 +995,7 @@ const client = new ClawOps({ maxRetries: 0 });
 기본 타임아웃은 600초입니다. 클라이언트 단위로 변경할 수 있습니다:
 
 ```typescript
-const client = new ClawOps({ timeout: 30_000 }); // 30초 (밀리초)
+const client = new KAT({ timeout: 30_000 }); // 30초 (밀리초)
 ```
 
 ### 커스텀 fetch
@@ -1006,7 +1006,7 @@ const client = new ClawOps({ timeout: 30_000 }); // 30초 (밀리초)
 import { ProxyAgent } from 'undici';
 
 const dispatcher = new ProxyAgent('http://proxy.example.com:8080');
-const client = new ClawOps({
+const client = new KAT({
   fetch: (url, init) => fetch(url, { ...init, dispatcher }),
 });
 ```
@@ -1015,9 +1015,9 @@ const client = new ClawOps({
 
 | 변수                 | 설명                   | 필수 여부                                   |
 | -------------------- | ---------------------- | ------------------------------------------- |
-| `KOREAAITEL_API_KEY`    | API 키 (`sk_...`)      | 예 (생성자에 전달하지 않은 경우)            |
-| `KOREAAITEL_ACCOUNT_ID` | 기본 계정 ID (`AC...`) | 예 (생성자에 전달하지 않은 경우)            |
-| `KOREAAITEL_BASE_URL`   | API 기본 URL           | 아니오 (기본값: `https://api.koreaaitel.com`) |
+| `KAT_API_KEY`    | API 키 (`sk_...`)      | 예 (생성자에 전달하지 않은 경우)            |
+| `KAT_ACCOUNT_ID` | 기본 계정 ID (`AC...`) | 예 (생성자에 전달하지 않은 경우)            |
+| `KAT_BASE_URL`   | API 기본 URL           | 아니오 (기본값: `https://api.koreaaitel.com`) |
 | `OPENAI_API_KEY`     | OpenAI API 키          | OpenAI Realtime 사용 시                     |
 | `GOOGLE_API_KEY`     | Google API 키          | Gemini Realtime 사용 시                     |
 
