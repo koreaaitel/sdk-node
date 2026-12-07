@@ -23,6 +23,7 @@ import {
 export {
   resolveFallbackText,
   DEFAULT_FALLBACK_FIELD,
+  KAT_FALLBACK_FIELD,
   LEGACY_FALLBACK_FIELD,
   type FallbackSource,
   type FallbackText,

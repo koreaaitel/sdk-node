@@ -174,3 +174,11 @@ describe('환경변수는 KAT_ → KOREAAITEL_ → CLAWOPS_ 순서로 읽는다'
     expect(readyFilePaths()).toEqual(['/tmp/kat-ready', '/tmp/clawops-ready']);
   });
 });
+
+describe('0.x 상수 값', () => {
+  it('솔라피 기본 대체 문구 키는 0.x 와 같은 clawopsFallbackText 다', async () => {
+    const m = await import('../src/solapi/index.js');
+    expect(m.DEFAULT_FALLBACK_FIELD).toBe('clawopsFallbackText');
+    expect(m.KAT_FALLBACK_FIELD).toBe('katFallbackText');
+  });
+});
