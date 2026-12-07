@@ -1029,7 +1029,7 @@ const client = new KAT({
 
 | 언어 | 패키지 | 저장소 |
 |------|--------|--------|
-| Python | [`clawops`](https://pypi.org/project/clawops/) | [sdk-python](https://github.com/koreaaitel/sdk-python) |
+| Python | [`kat-sdk`](https://pypi.org/project/kat-sdk/) | [sdk-python](https://github.com/koreaaitel/sdk-python) |
 
 ## 요구사항
 
