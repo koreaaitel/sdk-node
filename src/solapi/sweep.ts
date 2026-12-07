@@ -5,8 +5,19 @@ import { deliverFallback } from './_fallback.js';
 import type { FallbackInput, FallbackSource, FallbackText } from './fallback-text.js';
 
 /** 발송 시 심는 마커. 이 값이 있는 건만 대체발송 후보다 */
-export const FALLBACK_MARKER_FIELD = 'clawopsFallback';
+export const FALLBACK_MARKER_FIELD = 'katFallback';
+/** 이전 마커 키. 이미 보낸 메시지에 남아 있으므로 읽을 때는 이 키도 인정한다 */
+export const LEGACY_FALLBACK_MARKER_FIELD = 'clawopsFallback';
 export const FALLBACK_MARKER_VALUE = '1';
+
+/** 우리가 심은 대체발송 마커가 있는지 — 새 키·이전 키 어느 쪽이든 */
+export function hasFallbackMarker(fields: Record<string, string> | undefined | null): boolean {
+  if (!fields) return false;
+  return (
+    fields[FALLBACK_MARKER_FIELD] === FALLBACK_MARKER_VALUE ||
+    fields[LEGACY_FALLBACK_MARKER_FIELD] === FALLBACK_MARKER_VALUE
+  );
+}
 
 /**
  * 기본은 **모든 발송 실패(3XXX)** 다. `on` 을 주지 않으면 3XXX 를 전부 대체발송한다.
@@ -226,7 +237,7 @@ export async function sweepFailedAlimtalk(options: SweepOptions): Promise<SweepR
 
         if (!id || boundary.has(id)) continue;
         if (options.skip?.(id)) continue;
-        if (row.customFields?.[FALLBACK_MARKER_FIELD] !== FALLBACK_MARKER_VALUE) continue;
+        if (!hasFallbackMarker(row.customFields)) continue;
 
         // 3XXX 가 아니면 아직 결과가 아니거나 우리가 모르는 상태다. 다음 스윕에서 다시 본다
         const code = String(row.statusCode ?? '');

@@ -2,7 +2,7 @@
 
 ## 1.0.0 (2026-12-07)
 
-패키지를 `@koreaaitel/sdk` 하나로 합치고 공개 이름을 KAT(한국AI통신, koreaaitel.com)로 바꾼 메이저 릴리스입니다. 서버 API·URL·헤더·응답 JSON 은 바뀌지 않았고, 동작도 0.68.0 과 같습니다. 옛 이름 별칭은 두지 않으므로 아래대로 import 와 클래스 이름을 바꿔 주세요.
+패키지를 `@koreaaitel/sdk` 하나로 합치고 공개 이름을 KAT(한국AI통신, koreaaitel.com)로 바꾼 메이저 릴리스입니다. 서버 API·URL·응답 JSON 은 바뀌지 않았고, 동작도 0.68.0 과 같습니다. 옛 이름 별칭은 두지 않으므로 아래대로 import 와 클래스 이름을 바꿔 주세요.
 
 ### Breaking
 
@@ -40,11 +40,15 @@
 - `KAT_API_KEY`·`KAT_ACCOUNT_ID`·`KAT_BASE_URL`·`KAT_READY_FILE`·`KAT_GEMINI_DEBUG` 를 먼저 읽습니다.
 - 없으면 예전 이름을 그대로 읽습니다: `KOREAAITEL_API_KEY`·`KOREAAITEL_ACCOUNT_ID`·`KOREAAITEL_BASE_URL`, 그다음 `CLAWOPS_API_KEY`·`CLAWOPS_ACCOUNT_ID`·`CLAWOPS_BASE_URL`·`CLAWOPS_READY_FILE`·`CLAWOPS_GEMINI_DEBUG`. 이미 배포된 런타임은 환경변수를 바꾸지 않아도 됩니다.
 
+### Changed (새 이름 추가, 옛 이름도 계속 동작)
+
+- HTTP 헤더 이름이 **`X-KAT-*`** 가 됩니다. control 연결 거절 사유는 `X-KAT-Error-Code` 를 먼저 읽고, 이전 이름 `X-ClawOps-Error-Code` 도 계속 받습니다.
+- 준비 상태 표시 파일 기본 경로에 **`/tmp/kat-ready`** 가 추가됩니다. 이전 경로 `/tmp/clawops-ready` 도 함께 만들고 지우므로 그 경로를 보는 기존 프로브는 그대로 동작합니다. `KAT_READY_FILE`(또는 `CLAWOPS_READY_FILE`)로 경로를 지정하면 그 경로 하나만 씁니다.
+- 솔라피 `customFields` 대체 문구 기본 키가 **`katFallbackText`** 가 됩니다. 없으면 이전 키 `clawopsFallbackText` 를 읽습니다. 대체발송 표시는 새로 보내는 메시지부터 **`katFallback`** 으로 심고, 스윕은 이미 보낸 메시지의 `clawopsFallback` 도 인정합니다(같은 메시지를 두 번 보내지 않습니다).
+
 ### 바뀌지 않은 것
 
-- API 주소·경로, HTTP 헤더(`X-ClawOps-*`), 웹훅 서명, 응답 JSON 키, 서버 오류 코드.
-- 준비 상태 표시 파일 기본 경로 `/tmp/clawops-ready`(배포 프로브가 이 경로를 봅니다).
-- 솔라피 `customFields` 키 `clawopsFallbackText`(대체 문구 기본 키)와 `clawopsFallback`(대체발송 표시). 이미 보낸 메시지·템플릿과 맞물려 있어 유지합니다.
+- API 주소·경로, 웹훅 서명, 응답 JSON 키, 서버 오류 코드.
 
 ### 옮기는 방법
 

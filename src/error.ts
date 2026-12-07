@@ -306,7 +306,7 @@ export class AgentConnectionError extends AgentError {
  *
  * Thrown when the API key is missing, revoked, expired or belongs to another account, or the
  * number is not this account's. The SDK stops reconnecting. `code` is the server's reason
- * (`X-ClawOps-Error-Code`): `api_key_missing` · `api_key_invalid` · `number_missing` ·
+ * (`X-KAT-Error-Code`, legacy `X-ClawOps-Error-Code`): `api_key_missing` · `api_key_invalid` · `number_missing` ·
  * `number_not_owned`, or `null` from a server that does not send one.
  */
 export class AgentAuthRejectedError extends AgentConnectionError {

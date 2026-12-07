@@ -16,6 +16,7 @@ import {
   warnIfSignalsBlocked,
   clearStaleReadyMarker,
   takeStaleClearNotice,
+  setDefaultReadyFilesForTesting,
   type ProcReader,
 } from '../../src/agent/deploy-checks.js';
 
@@ -147,6 +148,44 @@ describe('stale readiness marker', () => {
     process.env.KAT_READY_FILE = '';
     clearStaleReadyMarker(fakeLog().log);
     expect(existsSync(marker)).toBe(true);
+  });
+
+  it('unset, clears both the new and the previous default path', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kat-'));
+    const fresh = join(dir, 'kat-ready');
+    const legacy = join(dir, 'clawops-ready');
+    writeFileSync(fresh, '');
+    writeFileSync(legacy, '');
+    delete process.env.KAT_READY_FILE;
+    delete process.env.CLAWOPS_READY_FILE;
+    const restore = setDefaultReadyFilesForTesting([fresh, legacy]);
+    try {
+      clearStaleReadyMarker();
+    } finally {
+      restore();
+    }
+    expect(existsSync(fresh)).toBe(false);
+    expect(existsSync(legacy)).toBe(false);
+    const notice = takeStaleClearNotice();
+    expect(notice).toContain(fresh);
+    expect(notice).toContain(legacy);
+  });
+
+  it('clears a marker left only at the previous path', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kat-'));
+    const fresh = join(dir, 'kat-ready');
+    const legacy = join(dir, 'clawops-ready');
+    writeFileSync(legacy, '');
+    delete process.env.KAT_READY_FILE;
+    delete process.env.CLAWOPS_READY_FILE;
+    const restore = setDefaultReadyFilesForTesting([fresh, legacy]);
+    try {
+      clearStaleReadyMarker();
+    } finally {
+      restore();
+    }
+    expect(existsSync(legacy)).toBe(false);
+    expect(takeStaleClearNotice()).toBe(legacy);
   });
 
   it('an unremovable path does not block startup', () => {

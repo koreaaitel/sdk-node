@@ -8,7 +8,7 @@ import {
 } from '../src/solapi/index.js';
 
 const FROM = '07052753934';
-const MARKER = { clawopsFallback: '1' };
+const MARKER = { katFallback: '1' };
 
 function kat(seen: Array<Record<string, unknown>>) {
   return new KAT({
@@ -91,6 +91,40 @@ const row = (over: Partial<Row> & Pick<Row, 'messageId' | 'statusCode'>): Row =>
 });
 
 describe('sweepFailedAlimtalk — 무엇을 집는가', () => {
+  it('이전 마커(clawopsFallback)로 보낸 건도 집는다 — 1.0 이전에 보낸 메시지', async () => {
+    const seen: Array<Record<string, unknown>> = [];
+    const { service } = solapiStub([
+      row({
+        messageId: 'MK1',
+        statusCode: '3104',
+        customFields: { clawopsFallback: '1' },
+        text: '주문이 접수되었습니다',
+      }),
+    ]);
+
+    const result = await sweepFailedAlimtalk({ kat: kat(seen), solapi: service, from: FROM });
+
+    expect(seen).toHaveLength(1);
+    expect(result.sent).toBe(1);
+  });
+
+  it('새 마커와 이전 마커가 둘 다 있어도 한 번만 보낸다', async () => {
+    const seen: Array<Record<string, unknown>> = [];
+    const { service } = solapiStub([
+      row({
+        messageId: 'MK1',
+        statusCode: '3104',
+        customFields: { katFallback: '1', clawopsFallback: '1' },
+        text: '주문이 접수되었습니다',
+      }),
+    ]);
+
+    const result = await sweepFailedAlimtalk({ kat: kat(seen), solapi: service, from: FROM });
+
+    expect(seen).toHaveLength(1);
+    expect(result.sent).toBe(1);
+  });
+
   it('마커가 없는 건은 건드리지 않는다', async () => {
     const seen: Array<Record<string, unknown>> = [];
     const { service } = solapiStub([
@@ -280,7 +314,7 @@ describe('sweepFailedAlimtalk — 문구 복원', () => {
         row({
           messageId: 'MK1',
           statusCode: '3104',
-          customFields: { ...MARKER, clawopsFallbackText: '지정 문구' },
+          customFields: { ...MARKER, katFallbackText: '지정 문구' },
           text: '알림톡 본문',
           kakaoOptions: { templateId: 'T1' },
         }),

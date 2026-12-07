@@ -13,6 +13,7 @@ import { type FallbackSource, type FallbackText, type SolapiMessage } from './fa
 import {
   sweepFailedAlimtalk,
   FALLBACK_MARKER_FIELD,
+  LEGACY_FALLBACK_MARKER_FIELD,
   FALLBACK_MARKER_VALUE,
   type SweepCursor,
   type SweepOptions,
@@ -21,6 +22,7 @@ import {
 export {
   resolveFallbackText,
   DEFAULT_FALLBACK_FIELD,
+  LEGACY_FALLBACK_FIELD,
   type FallbackSource,
   type FallbackText,
   type SolapiMessage,
@@ -30,6 +32,8 @@ export {
   sweepFailedAlimtalk,
   RECOMMENDED_EXCLUDED_CODES,
   FALLBACK_MARKER_FIELD,
+  LEGACY_FALLBACK_MARKER_FIELD,
+  hasFallbackMarker,
   type SweepCursor,
   type SweepOptions,
   type SweepResult,
@@ -373,7 +377,13 @@ function buildPlans(messages: readonly SolapiMessage[], fallbackEnabled: boolean
       return { outgoing: message, source: message };
     }
     const fields = message.customFields ?? {};
-    const canMark = FALLBACK_MARKER_FIELD in fields || Object.keys(fields).length < 10;
+    // 새 키로 심는다. 다만 고객이 이전 키를 이미 넣어 왔으면 그 자리를 그대로 쓴다 —
+    // 키를 하나 더 늘려 10개 한도에 걸리거나 마커가 두 벌이 되지 않게
+    const markerField =
+      LEGACY_FALLBACK_MARKER_FIELD in fields && !(FALLBACK_MARKER_FIELD in fields)
+        ? LEGACY_FALLBACK_MARKER_FIELD
+        : FALLBACK_MARKER_FIELD;
+    const canMark = markerField in fields || Object.keys(fields).length < 10;
     if (!canMark) return { outgoing: message, source: message };
 
     const { from: _from, ...rest } = message;
@@ -387,7 +397,7 @@ function buildPlans(messages: readonly SolapiMessage[], fallbackEnabled: boolean
     // 이 마커에 의존하는데, mode 로 게이트하면 그쪽이 조용히 0건만 훑는다
     let customFields = message.customFields;
     if (fallbackFrom(message) !== undefined) {
-      customFields = { ...fields, [FALLBACK_MARKER_FIELD]: FALLBACK_MARKER_VALUE };
+      customFields = { ...fields, [markerField]: FALLBACK_MARKER_VALUE };
     }
 
     return {

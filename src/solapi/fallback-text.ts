@@ -73,7 +73,9 @@ export interface ResolveOptions {
   cache?: Map<string, Promise<string | undefined>>;
 }
 
-export const DEFAULT_FALLBACK_FIELD = 'clawopsFallbackText';
+export const DEFAULT_FALLBACK_FIELD = 'katFallbackText';
+/** 이전 기본 키. `field` 를 지정하지 않으면 새 키가 없을 때 이 키를 읽는다 */
+export const LEGACY_FALLBACK_FIELD = 'clawopsFallbackText';
 
 /**
  * 대체발송에 쓸 문구를 만든다.
@@ -86,11 +88,15 @@ export async function resolveFallbackText(
   solapi: SolapiMessageService,
   options: ResolveOptions = {},
 ): Promise<FallbackText> {
-  const field = options.field ?? DEFAULT_FALLBACK_FIELD;
+  // 키를 지정하면 그 키 하나만, 아니면 새 기본 키를 먼저 보고 없으면 이전 기본 키를 본다
+  const fields =
+    options.field !== undefined ? [options.field] : [DEFAULT_FALLBACK_FIELD, LEGACY_FALLBACK_FIELD];
 
   // 고객이 명시한 문구가 있으면 그것이 정본이다
-  const explicit = message.customFields?.[field];
-  if (explicit !== undefined) return finish(explicit, 'customFields');
+  for (const field of fields) {
+    const explicit = message.customFields?.[field];
+    if (explicit !== undefined) return finish(explicit, 'customFields');
+  }
 
   // 그 외에는 `kakaoOptions.templateId` 의 **존재**가 출처를 정한다. `type` 으로 판정하면 안 된다 —
   // solapi 의 `type` 은 optional 이고 서버가 vendor 옵션으로 추론하므로, 생략한 알림톡이

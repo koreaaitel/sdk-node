@@ -18,11 +18,67 @@
  */
 
 import { basename } from 'node:path';
-import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import {
+  closeSync,
+  constants as fsConstants,
+  existsSync,
+  openSync,
+  readFileSync,
+  unlinkSync,
+  writeSync,
+} from 'node:fs';
 import type { Logger } from 'pino';
 
 /** Default readiness marker path — the one the deployment guide prescribes. */
-export const DEFAULT_READY_FILE = '/tmp/clawops-ready';
+export const DEFAULT_READY_FILE = '/tmp/kat-ready';
+
+/**
+ * The previous default path. Probes already deployed (`cat /tmp/clawops-ready`) look here, so by
+ * default the marker is written and removed at this path **too**.
+ */
+export const LEGACY_READY_FILE = '/tmp/clawops-ready';
+
+let defaultReadyFiles: readonly string[] = [DEFAULT_READY_FILE, LEGACY_READY_FILE];
+
+/** @internal Tests point the defaults at a temp dir. Returns a function that restores them. */
+export function setDefaultReadyFilesForTesting(paths: readonly string[]): () => void {
+  const previous = defaultReadyFiles;
+  defaultReadyFiles = paths;
+  return () => {
+    defaultReadyFiles = previous;
+  };
+}
+
+/**
+ * Readiness marker paths. `KAT_READY_FILE` (legacy `CLAWOPS_READY_FILE`) names one path and only
+ * that one; an empty value turns the marker off. Unset, both the new and the previous default
+ * path are used.
+ */
+export function readyFilePaths(): string[] {
+  const value = process.env.KAT_READY_FILE ?? process.env.CLAWOPS_READY_FILE;
+  if (value === undefined) return [...defaultReadyFiles];
+  return value ? [value] : [];
+}
+
+/**
+ * Write the marker without following a symlink — `/tmp` is shared, and a link planted at a fixed
+ * path there would otherwise have us truncate whatever it points at. A link makes this throw.
+ */
+function writeMarkerFile(path: string, content: string): void {
+  const fd = openSync(
+    path,
+    fsConstants.O_WRONLY |
+      fsConstants.O_CREAT |
+      fsConstants.O_TRUNC |
+      (fsConstants.O_NOFOLLOW ?? 0),
+    0o644,
+  );
+  try {
+    writeSync(fd, content);
+  } finally {
+    closeSync(fd);
+  }
+}
 
 // Path of a stale marker cleared at import time, held until a logger exists to report it.
 let staleCleared: string | null = null;
@@ -183,29 +239,31 @@ export function warnIfSignalsBlocked(
  * The contents carry the pid and start time, so a stale marker says who left it.
  */
 export function writeReadyMarker(log: Logger): void {
-  const path = process.env.KAT_READY_FILE ?? process.env.CLAWOPS_READY_FILE ?? DEFAULT_READY_FILE;
-  if (!path) return;
-  try {
-    writeFileSync(path, `pid=${process.pid} since=${Math.floor(Date.now() / 1000)}\n`);
-  } catch (err) {
-    // A read-only rootfs and friends. Not being able to leave the marker is no reason to refuse
-    // to start — but staying quiet means a readinessProbe never passes and nobody knows why.
-    log.warn(
-      `Could not write the readiness marker (${path}): ${(err as Error).message}. ` +
-        'If you use a readinessProbe it will never pass — mount a writable volume ' +
-        '(an emptyDir will do) or point KAT_READY_FILE somewhere writable.',
-    );
+  const content = `pid=${process.pid} since=${Math.floor(Date.now() / 1000)}\n`;
+  for (const path of readyFilePaths()) {
+    try {
+      writeMarkerFile(path, content);
+    } catch (err) {
+      // A read-only rootfs and friends. Not being able to leave the marker is no reason to refuse
+      // to start — but staying quiet means a readinessProbe never passes and nobody knows why.
+      // Reported per path.
+      log.warn(
+        `Could not write the readiness marker (${path}): ${(err as Error).message}. ` +
+          'If a readinessProbe looks at this path it will never pass — mount a writable volume ' +
+          '(an emptyDir will do) or point KAT_READY_FILE somewhere writable.',
+      );
+    }
   }
 }
 
 /** Mark this process as no longer taking new calls (handover, drain, shutdown). */
 export function removeReadyMarker(): void {
-  const path = process.env.KAT_READY_FILE ?? process.env.CLAWOPS_READY_FILE ?? DEFAULT_READY_FILE;
-  if (!path) return;
-  try {
-    unlinkSync(path);
-  } catch {
-    /* already gone, or unwritable — either way there is nothing to do */
+  for (const path of readyFilePaths()) {
+    try {
+      unlinkSync(path);
+    } catch {
+      /* already gone, or unwritable — either way there is nothing to do */
+    }
   }
 }
 
@@ -217,19 +275,23 @@ export function removeReadyMarker(): void {
  * that was just written.
  *
  * `KAT_READY_FILE` (legacy `CLAWOPS_READY_FILE`) overrides the path; an empty value turns this off.
+ * Unset, both the new and the previous default path are cleared.
  */
 export function clearStaleReadyMarker(log?: Logger): void {
-  const path = process.env.KAT_READY_FILE ?? process.env.CLAWOPS_READY_FILE ?? DEFAULT_READY_FILE;
-  if (!path) return;
-  try {
-    unlinkSync(path);
-  } catch (err) {
-    const code = (err as NodeJS.ErrnoException).code;
-    // A read-only rootfs and friends — a diagnostic must never block startup.
-    if (code !== 'ENOENT') log?.debug(`Could not clear readiness marker (${path}): ${code}`);
-    return;
+  const cleared: string[] = [];
+  for (const path of readyFilePaths()) {
+    try {
+      unlinkSync(path);
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      // A read-only rootfs and friends — a diagnostic must never block startup.
+      if (code !== 'ENOENT') log?.debug(`Could not clear readiness marker (${path}): ${code}`);
+      continue;
+    }
+    cleared.push(path);
   }
+  if (cleared.length === 0) return;
   // This runs at **import time**, before the application has configured a logger, so a warning
   // here would go nowhere. Keep the fact and report it from connect(), where a logger exists.
-  staleCleared = path;
+  staleCleared = cleared.join(', ');
 }

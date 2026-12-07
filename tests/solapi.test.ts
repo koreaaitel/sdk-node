@@ -204,12 +204,56 @@ describe('resolveFallbackText', () => {
         to: '01011112222',
         type: 'ATA',
         kakaoOptions: { pfId: 'PF', templateId: 'T1' },
-        customFields: { clawopsFallbackText: '지정 문구' },
+        customFields: { katFallbackText: '지정 문구' },
       },
       service,
     );
     expect(result).toEqual({ ok: true, text: '지정 문구', source: 'customFields' });
     expect(templateCalls).toEqual([]);
+  });
+
+  it('이전 키 clawopsFallbackText 도 읽는다', async () => {
+    const { service } = solapiStub({ templates: { T1: '템플릿 본문' } });
+    const result = await resolveFallbackText(
+      {
+        to: '01011112222',
+        type: 'ATA',
+        kakaoOptions: { pfId: 'PF', templateId: 'T1' },
+        customFields: { clawopsFallbackText: '이전 키 문구' },
+      },
+      service,
+    );
+    expect(result).toEqual({ ok: true, text: '이전 키 문구', source: 'customFields' });
+  });
+
+  it('새 키와 이전 키가 둘 다 있으면 새 키가 이긴다', async () => {
+    const { service } = solapiStub({ templates: { T1: '템플릿 본문' } });
+    const result = await resolveFallbackText(
+      {
+        to: '01011112222',
+        type: 'ATA',
+        kakaoOptions: { pfId: 'PF', templateId: 'T1' },
+        customFields: { katFallbackText: '새 키', clawopsFallbackText: '이전 키' },
+      },
+      service,
+    );
+    expect(result).toEqual({ ok: true, text: '새 키', source: 'customFields' });
+  });
+
+  it('field 를 지정하면 그 키만 본다(기본 키로 물러나지 않는다)', async () => {
+    const { service, templateCalls } = solapiStub({ templates: { T1: '템플릿 본문' } });
+    const result = await resolveFallbackText(
+      {
+        to: '01011112222',
+        type: 'ATA',
+        kakaoOptions: { pfId: 'PF', templateId: 'T1' },
+        customFields: { katFallbackText: '기본 키' },
+      },
+      service,
+      { field: 'myText' },
+    );
+    expect(result).toEqual({ ok: true, text: '템플릿 본문', source: 'template' });
+    expect(templateCalls).toEqual(['T1']);
   });
 
   it('ATA 는 템플릿을 조회해 변수를 치환한다', async () => {
@@ -884,7 +928,28 @@ describe('라우팅 경계와 집계', () => {
       kakaoOptions: { pfId: 'PF', templateId: 'T1' },
     });
 
-    expect(outgoing[0]!.customFields).toMatchObject({ clawopsFallback: '1' });
+    expect(outgoing[0]!.customFields).toMatchObject({ katFallback: '1' });
+    expect(outgoing[0]!.customFields).not.toHaveProperty('clawopsFallback');
+  });
+
+  it('고객이 이전 마커 키를 이미 넣어 왔으면 그 자리를 쓰고 키를 늘리지 않는다', async () => {
+    const seen: Array<Record<string, unknown>> = [];
+    const { service, outgoing } = solapiStub();
+    const messageService = new KATMessageService({
+      kat: kat(seen),
+      solapi: service,
+      from: '07052753934',
+    });
+
+    await messageService.send({
+      to: '01011112222',
+      from: '07052753934',
+      type: 'ATA',
+      kakaoOptions: { pfId: 'PF', templateId: 'T1' },
+      customFields: { clawopsFallback: '1' },
+    });
+
+    expect(outgoing[0]!.customFields).toEqual({ clawopsFallback: '1' });
   });
 
   it('템플릿 조회가 실패해도 send() 전체를 죽이지 않는다', async () => {

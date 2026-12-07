@@ -739,7 +739,7 @@ await messageService.send({ to: '01012345678', from: '07052358010', text: '인�
 
 대체발송 문구는 다음 순서로 정해집니다.
 
-1. `customFields` 에 지정한 문구 (기본 키 `clawopsFallbackText`) — 문자 전용 문구를 직접 넣을 때
+1. `customFields` 에 지정한 문구 (기본 키 `katFallbackText`) — 문자 전용 문구를 직접 넣을 때
 2. **`kakaoOptions.templateId` 가 있으면** 그 템플릿 본문을 조회해 `variables` 로 치환 — 알림톡은 보통 `text` 없이 보내므로 기본 경로입니다. `type` 을 생략해도 동작합니다
 3. 그 밖에는 `text` 가 본문입니다
 
@@ -750,7 +750,7 @@ await messageService.send({
   type: 'ATA',
   kakaoOptions: { pfId: 'KA01PF...', templateId: 'TPL_001', variables: { 고객명: '홍길동', 주문번호: 'A-1024' } },
   // 문자로 나갈 때만 다른 문구를 쓰고 싶다면
-  customFields: { clawopsFallbackText: '[상점명] 홍길동님 주문 A-1024 가 접수되었습니다.' },
+  customFields: { katFallbackText: '[상점명] 홍길동님 주문 A-1024 가 접수되었습니다.' },
 });
 ```
 
@@ -762,7 +762,7 @@ const messageService = new KATMessageService({
   kat, solapi, from: '07052358010',
   fallback: {
     enabled: true,                         // 기본 true. false 면 대체발송하지 않는다
-    field: 'clawopsFallbackText',          // customFields 키를 바꾸고 싶을 때
+    field: 'katFallbackText',              // customFields 키를 바꾸고 싶을 때
     onFallback: (e) => logger.info({ to: e.to, source: e.source }, '문자로 대체발송'),
     onBlocked:  (e) => logger.warn({ to: e.to, reason: e.reason }, '대체발송 못 함'),
   },
