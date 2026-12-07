@@ -4,30 +4,30 @@ KAT — [한국AI통신](https://koreaaitel.com)(Korea AI Telecom) API 의 공�
 한국AI통신은 AI 에이전트를 위한 통화 인프라를 만드는 기간통신사업자입니다.
 문서는 [docs.koreaaitel.com](https://docs.koreaaitel.com) 에 있습니다.
 
-[![npm version](https://img.shields.io/npm/v/@koreaaitel/kat.svg)](https://www.npmjs.com/package/@koreaaitel/kat)
-[![Node.js 18+](https://img.shields.io/node/v/@koreaaitel/kat.svg)](https://www.npmjs.com/package/@koreaaitel/kat)
+[![npm version](https://img.shields.io/npm/v/@koreaaitel/sdk.svg)](https://www.npmjs.com/package/@koreaaitel/sdk)
+[![Node.js 18+](https://img.shields.io/node/v/@koreaaitel/sdk.svg)](https://www.npmjs.com/package/@koreaaitel/sdk)
 
 ## 설치
 
 ```bash
 # REST API SDK만 사용
-npm install @koreaaitel/kat
+npm install @koreaaitel/sdk
 
 # AI Agent 포함 (필요한 프로바이더를 함께 설치)
-npm install @koreaaitel/kat ws openai                          # OpenAI Realtime 모드
-npm install @koreaaitel/kat ws @google/genai                   # Gemini Realtime 모드
-npm install @koreaaitel/kat ws @deepgram/sdk openai elevenlabs # Pipeline 모드 (OpenAI LLM)
-npm install @koreaaitel/kat ws @deepgram/sdk @anthropic-ai/sdk elevenlabs # Pipeline 모드 (Anthropic LLM)
+npm install @koreaaitel/sdk ws openai                          # OpenAI Realtime 모드
+npm install @koreaaitel/sdk ws @google/genai                   # Gemini Realtime 모드
+npm install @koreaaitel/sdk ws @deepgram/sdk openai elevenlabs # Pipeline 모드 (OpenAI LLM)
+npm install @koreaaitel/sdk ws @deepgram/sdk @anthropic-ai/sdk elevenlabs # Pipeline 모드 (Anthropic LLM)
 ```
 
-0.x 의 `@teamlearners/clawops`·`@koreaaitel/sdk` 에서 옮겨 오는 방법은 [CHANGELOG 1.0.0](https://github.com/koreaaitel/sdk-node/blob/main/CHANGELOG.md#100) 을 보세요.
+0.x(`@teamlearners/clawops`, 0.x 의 `@koreaaitel/sdk`)에서 옮겨 오는 방법은 [CHANGELOG 1.0.0](https://github.com/koreaaitel/sdk-node/blob/main/CHANGELOG.md#100) 을 보세요.
 
 ## AI Agent (음성 에이전트)
 
 `KATAgent`를 사용하면 한 줄로 인바운드 전화를 AI로 처리할 수 있습니다. ngrok 없이 WebSocket 역방향 연결로 동작합니다.
 
 ```typescript
-import { KATAgent, OpenAIRealtime } from '@koreaaitel/kat/agent';
+import { KATAgent, OpenAIRealtime } from '@koreaaitel/sdk/agent';
 
 const agent = new KATAgent({
   from: '07012341234',
@@ -87,7 +87,7 @@ const agent = new KATAgent({
 발신자가 끼어들면 어떻게 할지를 모델이 스스로 정합니다. 전화 음성(μ-law 8kHz)을 변환 없이 주고받습니다.
 
 ```typescript
-import { KATAgent, GPTLive } from '@koreaaitel/kat/agent';
+import { KATAgent, GPTLive } from '@koreaaitel/sdk/agent';
 
 const agent = new KATAgent({
   from: '07012341234',
@@ -121,7 +121,7 @@ agent.tool('get_business_hours', '요일별 영업시간을 알려준다.', { da
 OpenAI 백엔드 모델은 쓰지 않습니다(`backend*` 설정은 무시됩니다).
 
 ```typescript
-import { KATAgent, GPTLive, type GPTLiveDelegation } from '@koreaaitel/kat/agent';
+import { KATAgent, GPTLive, type GPTLiveDelegation } from '@koreaaitel/sdk/agent';
 
 async function handle(d: GPTLiveDelegation): Promise<void> {
   // 위임에는 할 일이 적혀 오지 않습니다 — 대화가 곧 할 일입니다.
@@ -155,7 +155,7 @@ const agent = new KATAgent({
 AI가 통화 중 다른 번호로 전환할 수 있습니다. Blind(즉시)와 Warm(안내 후) 모드를 지원합니다.
 
 ```typescript
-import { KATAgent, OpenAIRealtime, BuiltinTool } from '@koreaaitel/kat/agent';
+import { KATAgent, OpenAIRealtime, BuiltinTool } from '@koreaaitel/sdk/agent';
 
 const agent = new KATAgent({
   from: '07012341234',
@@ -180,11 +180,11 @@ await agent.serve();
 MCP 서버를 연결하여 AI에게 외부 도구를 제공할 수 있습니다.
 
 ```bash
-npm install @koreaaitel/kat ws @modelcontextprotocol/sdk
+npm install @koreaaitel/sdk ws @modelcontextprotocol/sdk
 ```
 
 ```typescript
-import { KATAgent, OpenAIRealtime, mcpServerStdio, mcpServerHTTP } from '@koreaaitel/kat/agent';
+import { KATAgent, OpenAIRealtime, mcpServerStdio, mcpServerHTTP } from '@koreaaitel/sdk/agent';
 
 const agent = new KATAgent({
   from: '07012341234',
@@ -207,7 +207,7 @@ MCP 서버는 전화가 올 때마다 자동으로 시작되고, 통화 종료 �
 통화 흐름, MCP 도구 호출, LLM 세션을 OpenTelemetry로 추적할 수 있습니다.
 
 ```bash
-npm install @koreaaitel/kat ws @opentelemetry/api @opentelemetry/sdk-trace-base @opentelemetry/exporter-trace-otlp-grpc
+npm install @koreaaitel/sdk ws @opentelemetry/api @opentelemetry/sdk-trace-base @opentelemetry/exporter-trace-otlp-grpc
 ```
 
 ```typescript
@@ -219,7 +219,7 @@ const provider = new NodeTracerProvider();
 provider.addSpanProcessor(new BatchSpanProcessor(new OTLPTraceExporter()));
 provider.register();
 
-import { KATAgent, OpenAIRealtime, setTracingConfig } from '@koreaaitel/kat/agent';
+import { KATAgent, OpenAIRealtime, setTracingConfig } from '@koreaaitel/sdk/agent';
 
 setTracingConfig({ enabled: true, serviceName: 'my-call-center' });
 
@@ -237,7 +237,7 @@ const agent = new KATAgent({
 ## REST API 사용법
 
 ```typescript
-import KAT from '@koreaaitel/kat';
+import KAT from '@koreaaitel/sdk';
 
 const client = new KAT({
   apiKey: 'sk_...',          // 또는 KAT_API_KEY 환경변수 사용
@@ -250,7 +250,7 @@ const client = new KAT({
 공용 010 발신이 활성화된 계정에서 보유 번호 없이 전화를 걸려면 `callerIdMode: 'shared-010'`을 지정하고, 통화를 처리할 에이전트나 콜 플로우 또는 VoiceML URL을 전달합니다. 자체 호스팅 SDK 에이전트의 연결과 발신 예제는 [공용 010 발신](docs/agent/quickstart.md#보유-번호-없이-공용-010으로-발신)을 참고하세요.
 
 ```typescript
-import type { NumberlessCallCreateParams } from '@koreaaitel/kat';
+import type { NumberlessCallCreateParams } from '@koreaaitel/sdk';
 
 const request = {
   to: '01012345678',
@@ -670,14 +670,14 @@ await client.messages.create({
 알림톡·친구톡·RCS 는 기존 솔라피 계정으로 계속 나갑니다.
 
 ```bash
-npm install @koreaaitel/kat solapi
+npm install @koreaaitel/sdk solapi
 ```
 
 바꾸는 곳은 **인스턴스를 만드는 한 줄**뿐입니다.
 
 ```typescript
-import { KAT } from '@koreaaitel/kat';
-import { KATMessageService } from '@koreaaitel/kat/solapi';
+import { KAT } from '@koreaaitel/sdk';
+import { KATMessageService } from '@koreaaitel/sdk/solapi';
 import { SolapiMessageService } from 'solapi';
 
 const messageService = new KATMessageService({
@@ -843,7 +843,7 @@ KAT 가 대체 문자를 거절하면 `onBlocked` 에 `reason: 'send_rejected'` 
 | 시간 규제 | `3108` | 발송 가능 시간이 아닌데 문자로 나갑니다 |
 
 ```typescript
-import { RECOMMENDED_EXCLUDED_CODES } from '@koreaaitel/kat/solapi';
+import { RECOMMENDED_EXCLUDED_CODES } from '@koreaaitel/sdk/solapi';
 
 fallback: {
   enabled: true,
@@ -861,7 +861,7 @@ fallback: {
 **상주 프로세스가 없다면**(서버리스·크론) 같은 일을 하는 함수를 직접 부르십시오.
 
 ```typescript
-import { sweepFailedAlimtalk } from '@koreaaitel/kat/solapi';
+import { sweepFailedAlimtalk } from '@koreaaitel/sdk/solapi';
 
 const result = await sweepFailedAlimtalk({
   kat, solapi, from: '07052358010',
@@ -930,7 +930,7 @@ client.webhooks.verify({
 ## 에러 처리
 
 ```typescript
-import KAT, { BadRequestError, AuthenticationError, NotFoundError } from '@koreaaitel/kat';
+import KAT, { BadRequestError, AuthenticationError, NotFoundError } from '@koreaaitel/sdk';
 
 const client = new KAT();
 
@@ -953,7 +953,7 @@ try {
 있습니다. 서버가 `code` 를 싣지 않은 응답에서는 `undefined` 입니다.
 
 ```typescript
-import { UnprocessableEntityError } from '@koreaaitel/kat';
+import { UnprocessableEntityError } from '@koreaaitel/sdk';
 
 try {
   await client.messages.create({ to, from, kakao: { channelId, templateId, variables } });
@@ -1029,7 +1029,7 @@ const client = new KAT({
 
 | 언어 | 패키지 | 저장소 |
 |------|--------|--------|
-| Python | [`kat-sdk`](https://pypi.org/project/kat-sdk/) | [sdk-python](https://github.com/koreaaitel/sdk-python) |
+| Python | [`koreaaitel`](https://pypi.org/project/koreaaitel/) | [sdk-python](https://github.com/koreaaitel/sdk-python) |
 
 ## 요구사항
 

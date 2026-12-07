@@ -18,12 +18,12 @@
 ## 1. SDK 설치
 
 ```bash
-npm install @koreaaitel/kat@latest
+npm install @koreaaitel/sdk@latest
 ```
 
 ```bash
-npm ls @koreaaitel/kat
-# └── @koreaaitel/kat@0.62.2
+npm ls @koreaaitel/sdk
+# └── @koreaaitel/sdk@1.0.0
 ```
 
 > `0.43.0` 미만에서는 아래 설정을 전부 맞추셔도 배포 중에 전화가 끊깁니다. 버전 확인이 1번인 이유입니다.
@@ -35,7 +35,7 @@ npm ls @koreaaitel/kat
 `serve()` 가 전부입니다. 연결·재연결·종료 절차를 SDK 가 맡습니다.
 
 ```js
-import { KATAgent } from '@koreaaitel/kat/agent';
+import { KATAgent } from '@koreaaitel/sdk/agent';
 
 const agent = new KATAgent({ from: '07012345678', session: mySession });
 

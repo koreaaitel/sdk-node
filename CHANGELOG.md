@@ -2,11 +2,11 @@
 
 ## 1.0.0 (2026-12-07)
 
-패키지와 공개 이름을 KAT(한국AI통신, koreaaitel.com) 브랜드로 바꾼 메이저 릴리스입니다. 서버 API·URL·헤더·응답 JSON 은 바뀌지 않았고, 동작도 0.68.0 과 같습니다. 옛 이름 별칭은 두지 않으므로 아래대로 import 와 클래스 이름을 바꿔 주세요.
+패키지를 `@koreaaitel/sdk` 하나로 합치고 공개 이름을 KAT(한국AI통신, koreaaitel.com)로 바꾼 메이저 릴리스입니다. 서버 API·URL·헤더·응답 JSON 은 바뀌지 않았고, 동작도 0.68.0 과 같습니다. 옛 이름 별칭은 두지 않으므로 아래대로 import 와 클래스 이름을 바꿔 주세요.
 
 ### Breaking
 
-- **패키지 이름이 `@koreaaitel/kat` 하나로 바뀌었습니다.** `@teamlearners/clawops`·`@koreaaitel/sdk` 는 0.68.0 에서 멈추고 더 이상 새 버전을 내지 않습니다. 하위 경로(`/agent`, `/agent/livekit`, `/solapi`)는 그대로입니다.
+- **패키지 이름은 `@koreaaitel/sdk` 하나입니다.** 지금까지 같은 내용으로 함께 나가던 `@teamlearners/clawops` 는 0.68.0 에서 멈추고 더 이상 새 버전을 내지 않습니다. 이미 `@koreaaitel/sdk` 를 쓰셨다면 패키지는 그대로이고 이름만 바꾸면 됩니다. 하위 경로(`/agent`, `/agent/livekit`, `/solapi`)는 그대로입니다.
 - **공개 클래스·타입·함수 이름의 `ClawOps` 가 `KAT` 로 바뀌었습니다.**
 
   | 0.x | 1.0.0 |
@@ -32,7 +32,7 @@
 
 - **솔라피 호환(`/solapi`) 옵션 키 `clawops` 가 `kat` 로 바뀌었습니다.** `new KATMessageService({ kat, from })`, `sweepFailedAlimtalk({ kat, solapi, from })`.
 - 솔라피 호환이 SDK 에서 만든 실패 항목의 `statusCode` 가 `'CLAWOPS'` 에서 `'KAT'` 로, 자체 `groupId` 접두어가 `CLAWOPS-` 에서 `KAT-` 로 바뀌었습니다. 값을 문자열로 비교하던 코드는 `KAT_FAILURE_STATUS_CODE` 상수를 쓰세요.
-- `User-Agent` 가 `kat-node/<버전>` 입니다(이전 `claw-ops-node/<버전>`).
+- `User-Agent` 가 `koreaaitel-node/<버전>` 입니다(이전 `claw-ops-node/<버전>`).
 - 관측 이름이 바뀌었습니다: OpenTelemetry 속성 접두어 `clawops.*` → `kat.*`, 기본 `serviceName` `clawops-agent` → `kat-agent`, pino 로거 이름 `clawops.agent` → `kat.agent`. 대시보드·알림 조건이 옛 이름을 쓰고 있다면 함께 바꿔 주세요.
 
 ### 환경변수
@@ -50,10 +50,10 @@
 
 1. 패키지를 바꿉니다.
    ```bash
-   npm uninstall @teamlearners/clawops @koreaaitel/sdk
-   npm install @koreaaitel/kat
+   npm uninstall @teamlearners/clawops
+   npm install @koreaaitel/sdk@^1
    ```
-2. import 경로를 바꿉니다: `@teamlearners/clawops` · `@koreaaitel/sdk` → `@koreaaitel/kat` (하위 경로는 그대로).
+2. import 경로를 바꿉니다: `@teamlearners/clawops` → `@koreaaitel/sdk` (하위 경로는 그대로).
 3. 위 표대로 이름을 바꿉니다. 대부분 `ClawOps` → `KAT` 치환으로 끝납니다.
    ```ts
    // 0.x
@@ -61,8 +61,8 @@
    import { ClawOpsAgent } from '@teamlearners/clawops/agent';
    const client = new ClawOps();
    // 1.0.0
-   import KAT from '@koreaaitel/kat';
-   import { KATAgent } from '@koreaaitel/kat/agent';
+   import KAT from '@koreaaitel/sdk';
+   import { KATAgent } from '@koreaaitel/sdk/agent';
    const client = new KAT();
    ```
 4. `/solapi` 를 쓰면 옵션 키 `clawops` 를 `kat` 로 바꿉니다.

@@ -5,7 +5,7 @@
  * 백엔드 Responses 모델(기본 gpt-5.6-luna)이 부른다 — `agent.tool()` 은 그대로 쓰면 된다.
  *
  * ── 설치 ──────────────────────────────────────────────────────────
- *     npm i @koreaaitel/kat
+ *     npm i @koreaaitel/sdk
  *
  * ── 환경변수 ──────────────────────────────────────────────────────
  *     export KAT_API_KEY="sk_..."        # 필수
@@ -19,7 +19,7 @@
  * KAT_FROM 번호로 전화를 걸면 에이전트가 먼저 인사한다. Ctrl+C 로 종료.
  */
 
-import { BuiltinTool, KATAgent, GPTLive } from '@koreaaitel/kat/agent';
+import { BuiltinTool, KATAgent, GPTLive } from '@koreaaitel/sdk/agent';
 
 const SYSTEM_PROMPT =
   "당신은 '클로숍 카페'의 전화 상담원입니다. 첫 인사는 「클로숍 카페입니다, 무엇을 도와드릴까요?」입니다. " +

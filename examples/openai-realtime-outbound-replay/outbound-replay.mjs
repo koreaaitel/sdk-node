@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { registerHooks } from 'node:module';
 import { WebSocketServer } from 'ws';
 
-const manifest = new URL('./node_modules/@koreaaitel/kat/package.json', import.meta.url);
+const manifest = new URL('./node_modules/@koreaaitel/sdk/package.json', import.meta.url);
 assert.equal(JSON.parse(readFileSync(manifest, 'utf8')).version, '0.63.0');
 
 const account = 'ACFixtureReplay';
@@ -103,7 +103,7 @@ export class WebSocket extends NativeSocket {
 }`;
 const hookUrl = `data:text/javascript,${encodeURIComponent(shim)}`;
 const hook = registerHooks({ resolve(specifier, context, nextResolve) {
-  if (specifier === 'ws' && context.parentURL?.includes('/node_modules/@koreaaitel/kat/')) {
+  if (specifier === 'ws' && context.parentURL?.includes('/node_modules/@koreaaitel/sdk/')) {
     return { url: hookUrl, shortCircuit: true };
   }
   return nextResolve(specifier, context);
@@ -113,7 +113,7 @@ let timer;
 const deadline = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Fixture timed out')), 7000); });
 try {
   await Promise.race([failure, deadline, (async () => {
-    const { KATAgent, OpenAIRealtime } = await import('@koreaaitel/kat/agent');
+    const { KATAgent, OpenAIRealtime } = await import('@koreaaitel/sdk/agent');
     agent = new KATAgent({
       apiKey: kaKey,
       accountId: account,

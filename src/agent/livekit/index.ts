@@ -11,7 +11,7 @@
  *   npm i @livekit/agents-plugin-openai @livekit/agents-plugin-cartesia  # 등
  *
  * @example
- * import { LiveKitSession } from '@koreaaitel/kat/agent/livekit';
+ * import { LiveKitSession } from '@koreaaitel/sdk/agent/livekit';
  * import { voice } from '@livekit/agents';
  * import * as openai from '@livekit/agents-plugin-openai';
  *

@@ -6,7 +6,7 @@
     "node": "^22.15.0 || >=24"
   },
   "dependencies": {
-    "@koreaaitel/kat": "1.0.0",
+    "@koreaaitel/sdk": "1.0.0",
     "ws": "8.18.3"
   }
 }

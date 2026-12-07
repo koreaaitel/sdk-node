@@ -64,7 +64,7 @@ WebSocket 역방향 연결 방식으로 ngrok 없이 로컬에서 바로 실행�
 OpenAI Realtime API를 사용한 Speech-to-Speech 방식.
 
 ```typescript
-import { KATAgent, OpenAIRealtime } from '@koreaaitel/kat/agent';
+import { KATAgent, OpenAIRealtime } from '@koreaaitel/sdk/agent';
 
 const agent = new KATAgent({
   from: '07012341234',
@@ -79,7 +79,7 @@ const agent = new KATAgent({
 Google Gemini Live API를 사용한 Speech-to-Speech 방식.
 
 ```typescript
-import { KATAgent, GeminiRealtime } from '@koreaaitel/kat/agent';
+import { KATAgent, GeminiRealtime } from '@koreaaitel/sdk/agent';
 
 const agent = new KATAgent({
   from: '07012341234',
@@ -97,13 +97,13 @@ const agent = new KATAgent({
 STT, LLM, TTS 제공자를 직접 조합합니다. 제공자를 자유롭게 교체할 수 있습니다.
 
 ```typescript
-import { KATAgent } from '@koreaaitel/kat/agent';
+import { KATAgent } from '@koreaaitel/sdk/agent';
 import {
   PipelineSession,
   DeepgramSTT,
   OpenAILLM,
   ElevenLabsTTS,
-} from '@koreaaitel/kat/agent';
+} from '@koreaaitel/sdk/agent';
 
 const agent = new KATAgent({
   from: '07012341234',

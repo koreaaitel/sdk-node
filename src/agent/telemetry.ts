@@ -58,7 +58,7 @@ export const SDK_CAPABILITIES = ['retire'] as const;
 
 export function getSdkInfo(): SdkInfo {
   return {
-    name: 'kat-node',
+    name: 'koreaaitel-node',
     version: VERSION,
     runtime: `node/${process.versions.node}`,
     os: `${process.platform}/${os.arch()}`,

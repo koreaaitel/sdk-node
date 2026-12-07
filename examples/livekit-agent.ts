@@ -4,7 +4,7 @@
  * LiveKit 서버도 SIP 도 없이, 관용적인 LiveKit 코드를 실제 KAT 번호에 얹는다.
  *
  * ── 설치 ──────────────────────────────────────────────────────────
- *     npm i @koreaaitel/kat
+ *     npm i @koreaaitel/sdk
  *     npm i @livekit/agents @livekit/rtc-node
  *     npm i @livekit/agents-plugin-openai          # realtime 모델
  *     npm i @livekit/agents-plugin-xai             # xAI TTS 를 쓸 때
@@ -33,9 +33,9 @@ import { z } from 'zod';
 import { voice, llm } from '@livekit/agents';
 import * as openai from '@livekit/agents-plugin-openai';
 
-import { KATAgent, BuiltinTool } from '@koreaaitel/kat/agent';
-import { LiveKitSession } from '@koreaaitel/kat/agent/livekit';
-import type { LiveKitCreateFn } from '@koreaaitel/kat/agent/livekit';
+import { KATAgent, BuiltinTool } from '@koreaaitel/sdk/agent';
+import { LiveKitSession } from '@koreaaitel/sdk/agent/livekit';
+import type { LiveKitCreateFn } from '@koreaaitel/sdk/agent/livekit';
 
 // ── 유저 도구: 관용적인 LiveKit llm.tool 이 그대로 동작한다 ──
 

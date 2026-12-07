@@ -13,7 +13,7 @@
  * ── 실행 ──────────────────────────────────────────────────────────
  *     npx tsx examples/kakao-ata-send.ts
  */
-import KAT, { BadRequestError, UnprocessableEntityError } from '@koreaaitel/kat';
+import KAT, { BadRequestError, UnprocessableEntityError } from '@koreaaitel/sdk';
 
 const to = process.env.TO;
 const from = process.env.FROM;

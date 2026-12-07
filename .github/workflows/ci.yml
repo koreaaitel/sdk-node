@@ -28,15 +28,15 @@ jobs:
           packages="$(mktemp -d)"
           npm pack --ignore-scripts --pack-destination "$packages"
           cd "$(mktemp -d)"
-          npm install --ignore-scripts "$packages"/koreaaitel-kat-*.tgz
+          npm install --ignore-scripts "$packages"/koreaaitel-sdk-*.tgz
           node -e '
-            const name = "@koreaaitel/kat";
+            const name = "@koreaaitel/sdk";
             if (typeof require(name).KAT !== "function") throw Error(name);
             for (const path of ["/agent", "/agent/livekit", "/solapi"]) require.resolve(name + path);
           '
           node --input-type=module -e '
-            import { KAT } from "@koreaaitel/kat";
-            import { KATAgent } from "@koreaaitel/kat/agent";
+            import { KAT } from "@koreaaitel/sdk";
+            import { KATAgent } from "@koreaaitel/sdk/agent";
             if (typeof KAT !== "function" || typeof KATAgent !== "function") throw Error("SDK exports");
           '
 

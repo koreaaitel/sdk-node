@@ -53,7 +53,7 @@ describe('APIClient', () => {
         Authorization: 'Bearer sk_test_key',
         'Content-Type': 'application/json',
         Accept: 'application/json',
-        'User-Agent': `kat-node/${VERSION}`,
+        'User-Agent': `koreaaitel-node/${VERSION}`,
       });
     });
 

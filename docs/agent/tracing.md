@@ -19,7 +19,7 @@ const provider = new NodeTracerProvider();
 provider.addSpanProcessor(new BatchSpanProcessor(new OTLPTraceExporter()));
 provider.register();
 
-import { KATAgent, OpenAIRealtime, setTracingConfig } from '@koreaaitel/kat/agent';
+import { KATAgent, OpenAIRealtime, setTracingConfig } from '@koreaaitel/sdk/agent';
 
 setTracingConfig({
   enabled: true,

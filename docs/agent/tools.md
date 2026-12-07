@@ -46,7 +46,7 @@ agent.tool(
 `toolConfig`로 도구 실행 시 동작을 설정합니다.
 
 ```typescript
-import { KATAgent } from '@koreaaitel/kat/agent';
+import { KATAgent } from '@koreaaitel/sdk/agent';
 
 const agent = new KATAgent({
   from: '07012341234',
@@ -109,7 +109,7 @@ Agent는 통화 제어를 위한 내장 도구를 기본 제공합니다. `Built
 ### 사용법
 
 ```typescript
-import { KATAgent, BuiltinTool } from '@koreaaitel/kat/agent';
+import { KATAgent, BuiltinTool } from '@koreaaitel/sdk/agent';
 
 // 기본: 모든 내장 도구 활성화
 const agent = new KATAgent({

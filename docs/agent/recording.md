@@ -5,7 +5,7 @@
 ## 설정
 
 ```typescript
-import { KATAgent, OpenAIRealtime } from '@koreaaitel/kat/agent';
+import { KATAgent, OpenAIRealtime } from '@koreaaitel/sdk/agent';
 
 const agent = new KATAgent({
   from: '07012341234',

@@ -1,5 +1,5 @@
 {
-  "name": "@koreaaitel/kat",
+  "name": "@koreaaitel/sdk",
   "version": "1.0.0",
   "description": "Official Node.js/TypeScript SDK for KAT (한국AI통신, koreaaitel.com, operated by TeamLearners Inc.): Korean 070 phone numbers, voice calls, and messaging API for AI agents",
   "homepage": "https://docs.koreaaitel.com",
