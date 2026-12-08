@@ -17,7 +17,7 @@
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
-import { ClawOpsAgent } from '../../src/agent/agent.js';
+import { KATAgent } from '../../src/agent/agent.js';
 import type { Session } from '../../src/agent/pipeline/base.js';
 
 interface DrainCall {
@@ -33,7 +33,7 @@ function buildAgent() {
     stop: vi.fn(async () => {}),
   } as unknown as Session;
 
-  const agent = new ClawOpsAgent({
+  const agent = new KATAgent({
     apiKey: 'sk_test',
     accountId: 'AC1',
     from: '07012345678',
@@ -216,10 +216,10 @@ describe('serve() has no deadline by default', () => {
     // while the real mechanism was broken.
     const { agent, seen } = buildAgent();
     const inner = agent as unknown as { _activeSessions: Map<string, unknown> };
-    agent.drain = ClawOpsAgent.prototype.drain.bind(agent);
+    agent.drain = KATAgent.prototype.drain.bind(agent);
     agent.disconnect = async () => {
       seen.disconnects += 1;
-      await ClawOpsAgent.prototype.disconnect.call(agent);
+      await KATAgent.prototype.disconnect.call(agent);
     };
     inner._activeSessions.set('CA_STUCK', { _markEnded: () => {} });
 

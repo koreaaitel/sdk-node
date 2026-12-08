@@ -2,7 +2,7 @@
  * Deployment diagnostics — the two failures that never show up in the metrics.
  *
  * The chain walk reads /proc, so the process tree is injected here. The real container check
- * is done separately against actual containers (see the harness README in the clawops repo).
+ * is done separately against actual containers (see the harness README in the kat repo).
  */
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
@@ -16,6 +16,7 @@ import {
   warnIfSignalsBlocked,
   clearStaleReadyMarker,
   takeStaleClearNotice,
+  setDefaultReadyFilesForTesting,
   type ProcReader,
 } from '../../src/agent/deploy-checks.js';
 
@@ -105,16 +106,29 @@ describe('signal delivery diagnosis', () => {
 });
 
 describe('stale readiness marker', () => {
-  const saved = process.env.CLAWOPS_READY_FILE;
+  const saved = process.env.KAT_READY_FILE;
+  const savedLegacy = process.env.CLAWOPS_READY_FILE;
   afterEach(() => {
-    if (saved === undefined) delete process.env.CLAWOPS_READY_FILE;
-    else process.env.CLAWOPS_READY_FILE = saved;
+    if (saved === undefined) delete process.env.KAT_READY_FILE;
+    else process.env.KAT_READY_FILE = saved;
+    if (savedLegacy === undefined) delete process.env.CLAWOPS_READY_FILE;
+    else process.env.CLAWOPS_READY_FILE = savedLegacy;
+  });
+
+  it('falls back to the legacy CLAWOPS_READY_FILE when KAT_READY_FILE is unset', () => {
+    const marker = join(mkdtempSync(join(tmpdir(), 'kat-')), 'ready');
+    writeFileSync(marker, '');
+    delete process.env.KAT_READY_FILE;
+    process.env.CLAWOPS_READY_FILE = marker;
+    clearStaleReadyMarker();
+    expect(existsSync(marker)).toBe(false);
+    expect(takeStaleClearNotice()).toBe(marker);
   });
 
   it('removes a marker left by a previous process and keeps the fact', () => {
-    const marker = join(mkdtempSync(join(tmpdir(), 'clawops-')), 'ready');
+    const marker = join(mkdtempSync(join(tmpdir(), 'kat-')), 'ready');
     writeFileSync(marker, '');
-    process.env.CLAWOPS_READY_FILE = marker;
+    process.env.KAT_READY_FILE = marker;
     clearStaleReadyMarker();
     expect(existsSync(marker)).toBe(false);
     // At import time no logger exists yet, so the fact is held and reported later.
@@ -123,21 +137,59 @@ describe('stale readiness marker', () => {
   });
 
   it('is silent when there is nothing to remove', () => {
-    process.env.CLAWOPS_READY_FILE = join(mkdtempSync(join(tmpdir(), 'clawops-')), 'nope');
+    process.env.KAT_READY_FILE = join(mkdtempSync(join(tmpdir(), 'kat-')), 'nope');
     clearStaleReadyMarker();
     expect(takeStaleClearNotice()).toBeNull();
   });
 
   it('an empty value turns it off', () => {
-    const marker = join(mkdtempSync(join(tmpdir(), 'clawops-')), 'ready');
+    const marker = join(mkdtempSync(join(tmpdir(), 'kat-')), 'ready');
     writeFileSync(marker, '');
-    process.env.CLAWOPS_READY_FILE = '';
+    process.env.KAT_READY_FILE = '';
     clearStaleReadyMarker(fakeLog().log);
     expect(existsSync(marker)).toBe(true);
   });
 
+  it('unset, clears both the new and the previous default path', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kat-'));
+    const fresh = join(dir, 'kat-ready');
+    const legacy = join(dir, 'clawops-ready');
+    writeFileSync(fresh, '');
+    writeFileSync(legacy, '');
+    delete process.env.KAT_READY_FILE;
+    delete process.env.CLAWOPS_READY_FILE;
+    const restore = setDefaultReadyFilesForTesting([fresh, legacy]);
+    try {
+      clearStaleReadyMarker();
+    } finally {
+      restore();
+    }
+    expect(existsSync(fresh)).toBe(false);
+    expect(existsSync(legacy)).toBe(false);
+    const notice = takeStaleClearNotice();
+    expect(notice).toContain(fresh);
+    expect(notice).toContain(legacy);
+  });
+
+  it('clears a marker left only at the previous path', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kat-'));
+    const fresh = join(dir, 'kat-ready');
+    const legacy = join(dir, 'clawops-ready');
+    writeFileSync(legacy, '');
+    delete process.env.KAT_READY_FILE;
+    delete process.env.CLAWOPS_READY_FILE;
+    const restore = setDefaultReadyFilesForTesting([fresh, legacy]);
+    try {
+      clearStaleReadyMarker();
+    } finally {
+      restore();
+    }
+    expect(existsSync(legacy)).toBe(false);
+    expect(takeStaleClearNotice()).toBe(legacy);
+  });
+
   it('an unremovable path does not block startup', () => {
-    process.env.CLAWOPS_READY_FILE = '/this/path/cannot/exist/ready';
+    process.env.KAT_READY_FILE = '/this/path/cannot/exist/ready';
     expect(() => clearStaleReadyMarker(fakeLog().log)).not.toThrow();
   });
 });

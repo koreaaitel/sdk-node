@@ -1,6 +1,6 @@
 import { APIClient, type APIClientOptions } from './base-client.js';
 import { DEFAULT_BASE_URL } from './constants.js';
-import { ClawOpsError } from './error.js';
+import { KATError } from './error.js';
 import { AssignmentLinks } from './resources/assignment-links.js';
 import { BlockedRecipients } from './resources/blocked-recipients.js';
 import { SenderNumbers } from './resources/sender-numbers.js';
@@ -15,7 +15,7 @@ import { WebhookLogs } from './resources/webhook-logs.js';
 import { AccountContext } from './resources/accounts.js';
 import { Webhooks } from './webhooks.js';
 
-export interface ClawOpsOptions {
+export interface KATOptions {
   apiKey?: string;
   accountId?: string;
   baseURL?: string;
@@ -25,21 +25,21 @@ export interface ClawOpsOptions {
   defaultHeaders?: Record<string, string>;
 }
 
-export class ClawOps extends APIClient {
+export class KAT extends APIClient {
   private _defaultAccountId: string;
 
-  constructor(options: ClawOpsOptions = {}) {
-    let apiKey = options.apiKey ?? process.env.KOREAAITEL_API_KEY ?? process.env.CLAWOPS_API_KEY;
+  constructor(options: KATOptions = {}) {
+    let apiKey = options.apiKey ?? process.env.KAT_API_KEY ?? process.env.KOREAAITEL_API_KEY ?? process.env.CLAWOPS_API_KEY;
     if (!apiKey) {
-      throw new ClawOpsError('apiKey를 지정하거나 KOREAAITEL_API_KEY 환경변수를 설정하세요.');
+      throw new KATError('apiKey를 지정하거나 KAT_API_KEY 환경변수를 설정하세요.');
     }
 
-    let accountId = options.accountId ?? process.env.KOREAAITEL_ACCOUNT_ID ?? process.env.CLAWOPS_ACCOUNT_ID;
+    let accountId = options.accountId ?? process.env.KAT_ACCOUNT_ID ?? process.env.KOREAAITEL_ACCOUNT_ID ?? process.env.CLAWOPS_ACCOUNT_ID;
     if (!accountId) {
-      throw new ClawOpsError('accountId를 지정하거나 KOREAAITEL_ACCOUNT_ID 환경변수를 설정하세요.');
+      throw new KATError('accountId를 지정하거나 KAT_ACCOUNT_ID 환경변수를 설정하세요.');
     }
 
-    const baseURL = options.baseURL ?? process.env.KOREAAITEL_BASE_URL ?? process.env.CLAWOPS_BASE_URL ?? DEFAULT_BASE_URL;
+    const baseURL = options.baseURL ?? process.env.KAT_BASE_URL ?? process.env.KOREAAITEL_BASE_URL ?? process.env.CLAWOPS_BASE_URL ?? DEFAULT_BASE_URL;
 
     super({
       apiKey,

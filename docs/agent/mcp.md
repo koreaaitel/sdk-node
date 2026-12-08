@@ -13,9 +13,9 @@ npm install @koreaaitel/sdk ws @modelcontextprotocol/sdk
 ## 사용법
 
 ```typescript
-import { ClawOpsAgent, OpenAIRealtime, mcpServerHTTP, mcpServerStdio } from '@koreaaitel/sdk/agent';
+import { KATAgent, OpenAIRealtime, mcpServerHTTP, mcpServerStdio } from '@koreaaitel/sdk/agent';
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new OpenAIRealtime({
     systemPrompt: '상담원입니다.',

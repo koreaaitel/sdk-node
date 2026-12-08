@@ -23,7 +23,7 @@ npm install @koreaaitel/sdk@latest
 
 ```bash
 npm ls @koreaaitel/sdk
-# └── @koreaaitel/sdk@0.62.2
+# └── @koreaaitel/sdk@1.0.0
 ```
 
 > `0.43.0` 미만에서는 아래 설정을 전부 맞추셔도 배포 중에 전화가 끊깁니다. 버전 확인이 1번인 이유입니다.
@@ -35,16 +35,17 @@ npm ls @koreaaitel/sdk
 `serve()` 가 전부입니다. 연결·재연결·종료 절차를 SDK 가 맡습니다.
 
 ```js
-import { ClawOpsAgent } from '@koreaaitel/sdk/agent';
+import { KATAgent } from '@koreaaitel/sdk/agent';
 
-const agent = new ClawOpsAgent({ from: '07012345678', session: mySession });
+const agent = new KATAgent({ from: '07012345678', session: mySession });
 
 await agent.serve();
 ```
 
 `serve()` 는 종료 신호를 받을 때까지 돌아오지 않습니다. 신호를 받으면 진행 중이던 통화를 마치고 스스로 반환합니다.
 
-준비 상태 표시(`/tmp/clawops-ready`)도 **SDK 가 직접 만들고 지웁니다.** 애플리케이션에서 손대실 것이 없습니다.
+준비 상태 표시(`/tmp/kat-ready`)도 **SDK 가 직접 만들고 지웁니다.** 애플리케이션에서 손대실 것이 없습니다.
+이전 경로 `/tmp/clawops-ready` 도 함께 만들어져 기존 프로브는 그대로 동작합니다.
 
 ---
 
@@ -98,14 +99,14 @@ spec:
           image: my-registry/my-agent:v1
           command: ["node", "app.js"] # 3번 참고
           env:
-            - name: KOREAAITEL_API_KEY
+            - name: KAT_API_KEY
               valueFrom:
                 secretKeyRef:
-                  name: clawops
+                  name: kat
                   key: api-key
           readinessProbe:
             exec:
-              command: ["cat", "/tmp/clawops-ready"]
+              command: ["cat", "/tmp/kat-ready"]
             periodSeconds: 2
             failureThreshold: 30
 ```
@@ -130,7 +131,7 @@ spec:
       "command": ["node", "app.js"],
       "stopTimeout": 120,
       "healthCheck": {
-        "command": ["CMD-SHELL", "cat /tmp/clawops-ready || exit 1"],
+        "command": ["CMD-SHELL", "cat /tmp/kat-ready || exit 1"],
         "interval": 5,
         "retries": 12,
         "startPeriod": 60
@@ -194,7 +195,7 @@ kubectl get deploy my-agent -o jsonpath='{.spec.template.spec.terminationGracePe
 # 600
 
 kubectl get deploy my-agent -o jsonpath='{.spec.template.spec.containers[0].readinessProbe}{"\n"}'
-# {"exec":{"command":["cat","/tmp/clawops-ready"]},...}   ← 비어 있으면 프로브가 없는 것입니다
+# {"exec":{"command":["cat","/tmp/kat-ready"]},...}   ← 비어 있으면 프로브가 없는 것입니다
 ```
 
 ---
@@ -254,7 +255,7 @@ const { completed, forced } = await agent.drain(); // 상한 없음: 통화가 �
 
 ### read-only 파일시스템
 
-SDK 가 준비 표시를 `/tmp/clawops-ready` 에 씁니다. `/tmp` 가 읽기 전용이면 표시를 남기지 못해 **프로브가 영영 통과하지 못합니다**(기동 로그에 경고가 찍힙니다).
+SDK 가 준비 표시를 `/tmp/kat-ready`(와 이전 경로 `/tmp/clawops-ready`)에 씁니다. `/tmp` 가 읽기 전용이면 표시를 남기지 못해 **프로브가 영영 통과하지 못합니다**(기동 로그에 경고가 찍힙니다).
 
 ```yaml
           volumeMounts:
@@ -319,7 +320,7 @@ await agent.serve({ drainTimeoutMs: 100_000, shutdownDeadlineMs: 110_000 }); // 
 `serve()` 대신 수명을 직접 다루실 때 쓰시는 것들입니다.
 
 ```ts
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012345678',
   session: mySession,
   onTakenOver: (code, reason) => console.log('자리를 넘겼습니다:', reason),

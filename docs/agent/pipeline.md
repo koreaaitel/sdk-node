@@ -7,9 +7,9 @@ Realtime API 대신 STT, LLM, TTS 제공자를 직접 조합하는 모드입니�
 ## 기본 사용법
 
 ```typescript
-import { ClawOpsAgent, PipelineSession, DeepgramSTT, OpenAILLM, ElevenLabsTTS } from '@koreaaitel/sdk/agent';
+import { KATAgent, PipelineSession, DeepgramSTT, OpenAILLM, ElevenLabsTTS } from '@koreaaitel/sdk/agent';
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new PipelineSession({
     systemPrompt: '친절한 상담원입니다.',
@@ -266,9 +266,9 @@ const tts = new ElevenLabsTTS({
 Typecast 목소리로 에이전트의 답변을 읽습니다. 에이전트를 실행하는 서버에 Typecast의 `TYPECAST_API_KEY`를 설정하고, `voice`에 사용할 음성 ID를 지정하세요. 모델 기본값은 `ssfm-v31`, 언어 기본값은 `ko`입니다. 아래 예제는 `openai` 패키지와 `OPENAI_API_KEY`, `DEEPGRAM_API_KEY`도 사용합니다.
 
 ```typescript
-import { ClawOpsAgent, DeepgramSTT, OpenAILLM, PipelineSession, TypecastTTS } from '@koreaaitel/sdk/agent';
+import { KATAgent, DeepgramSTT, OpenAILLM, PipelineSession, TypecastTTS } from '@koreaaitel/sdk/agent';
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new PipelineSession({
     stt: new DeepgramSTT(),

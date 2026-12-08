@@ -1,7 +1,7 @@
 /**
  * `/healthz` — the second readiness signal, for images where the file marker cannot be probed.
  *
- * The file is the default (`CLAWOPS_READY_FILE`). One case defeats it: **a distroless image,
+ * The file is the default (`/tmp/kat-ready` plus the previous `/tmp/clawops-ready`; `KAT_READY_FILE`). One case defeats it: **a distroless image,
  * with no `cat` and no `sh`.** Kubernetes' exec probe runs a command inside the container, so
  * with no binary to run there is no probe at all. Then the only option is an HTTP probe, and an
  * HTTP probe needs us to open a port.

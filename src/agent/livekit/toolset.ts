@@ -1,5 +1,5 @@
 /**
- * ClawOps 전화 내장 도구를 LiveKit Toolset 으로 노출한다.
+ * KAT 전화 내장 도구를 LiveKit Toolset 으로 노출한다.
  *
  * `hang_up` / `collect_dtmf` / `send_dtmf` / `transfer_call` — 스키마와 동작을
  * `pipeline/builtin-tool-schemas.ts` 에서 그대로 재사용한다 (핸들러 중복 없음).
@@ -159,7 +159,7 @@ async function transferAndWait(
   }
 }
 
-export interface ClawOpsPhoneTools {
+export interface KATPhoneTools {
   /** LiveKit Toolset 인스턴스 — `agent.updateTools([...])` 에 넣는 ToolContextEntry. */
   toolset: unknown;
   /** prewarm -> attach 시 실제 통화로 교체한다. */
@@ -167,18 +167,18 @@ export interface ClawOpsPhoneTools {
 }
 
 /**
- * ClawOps 통화 제어 도구 묶음을 만든다.
+ * KAT 통화 제어 도구 묶음을 만든다.
  *
  * @param llm  동적 로드한 `@livekit/agents` 의 `llm` 네임스페이스 (`tool`/`Toolset`/`ToolFlag`).
- * @param options.enabled       활성화할 내장 도구 (`ClawOpsAgent(builtinTools=...)` 와 동일).
+ * @param options.enabled       활성화할 내장 도구 (`KATAgent(builtinTools=...)` 와 동일).
  * @param options.excludeNames  유저/registry 도구와 이름이 겹쳐 제외할 내장 도구 이름.
  * @param options.StopResponse  `@livekit/agents` 의 `voice.StopResponse`. 끝난 통화에 응답을 안 만들 때 쓴다.
  */
-export function createClawOpsPhoneTools(
+export function createKATPhoneTools(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   llm: any,
   options: { enabled: Set<BuiltinTool>; excludeNames?: Set<string>; StopResponse?: unknown },
-): ClawOpsPhoneTools {
+): KATPhoneTools {
   const state: { call: CallSession | null; hungUp: boolean; deferred: Promise<void> | null } = {
     call: null,
     hungUp: false,
@@ -292,6 +292,7 @@ export function createClawOpsPhoneTools(
     );
   }
 
+  // id 는 0.x 와 같다 — 앱이 이 id 로 툴셋을 찾을 수 있다
   const toolset = llm.Toolset.create({ id: 'clawops_phone', tools });
 
   return {

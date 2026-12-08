@@ -16,6 +16,7 @@ export interface TracingConfig {
 
 const DEFAULT_CONFIG: TracingConfig = {
   enabled: false,
+  // 0.x 와 같은 값 — 서비스 이름으로 거른 대시보드가 깨지지 않게
   serviceName: 'clawops-agent',
 };
 

@@ -7,7 +7,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { ClawOpsAgent } from '../../src/agent/agent.js';
+import { KATAgent } from '../../src/agent/agent.js';
 import { OpenAIRealtime } from '../../src/agent/pipeline/realtime/openai-realtime.js';
 import { ToolRegistry } from '../../src/agent/tool.js';
 import type { Session } from '../../src/agent/pipeline/base.js';
@@ -153,7 +153,7 @@ function buildMockSession(extra: Record<string, unknown> = {}) {
 }
 
 function buildAgent(session: Session, options: Record<string, unknown> = {}) {
-  return new ClawOpsAgent({
+  return new KATAgent({
     apiKey: 'sk_test',
     accountId: 'AC123',
     from: '07012341234',
@@ -162,7 +162,7 @@ function buildAgent(session: Session, options: Record<string, unknown> = {}) {
   });
 }
 
-describe('ClawOpsAgent prewarm tool injection', () => {
+describe('KATAgent prewarm tool injection', () => {
   it('prewarm 호출 전에 도구를 주입한다', async () => {
     const { sess, order } = buildMockSession();
     const agent = buildAgent(sess);

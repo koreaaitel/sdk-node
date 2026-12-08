@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  ClawOpsError,
+  KATError,
   APIError,
   APIStatusError,
   BadRequestError,
@@ -23,17 +23,17 @@ const dummyRequest = { method: 'GET', url: 'https://api.example.com/test' };
 const dummyResponse = { status: 400, headers: undefined };
 
 describe('Error hierarchy', () => {
-  it('ClawOpsError extends Error', () => {
-    const err = new ClawOpsError('test');
+  it('KATError extends Error', () => {
+    const err = new KATError('test');
     expect(err).toBeInstanceOf(Error);
-    expect(err).toBeInstanceOf(ClawOpsError);
-    expect(err.name).toBe('ClawOpsError');
+    expect(err).toBeInstanceOf(KATError);
+    expect(err.name).toBe('ClawOpsError'); // 0.x 와 같은 이름
     expect(err.message).toBe('test');
   });
 
-  it('APIError extends ClawOpsError', () => {
+  it('APIError extends KATError', () => {
     const err = new APIError('test', dummyRequest);
-    expect(err).toBeInstanceOf(ClawOpsError);
+    expect(err).toBeInstanceOf(KATError);
     expect(err).toBeInstanceOf(APIError);
     expect(err.name).toBe('APIError');
     expect(err.request).toEqual(dummyRequest);
@@ -118,9 +118,9 @@ describe('Error hierarchy', () => {
     expect(err.name).toBe('APIResponseValidationError');
   });
 
-  it('AgentError extends ClawOpsError', () => {
+  it('AgentError extends KATError', () => {
     const err = new AgentError('agent fail');
-    expect(err).toBeInstanceOf(ClawOpsError);
+    expect(err).toBeInstanceOf(KATError);
     expect(err.name).toBe('AgentError');
   });
 

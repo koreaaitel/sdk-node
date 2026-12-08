@@ -8,28 +8,28 @@
  *     npm i @koreaaitel/sdk
  *
  * ── 환경변수 ──────────────────────────────────────────────────────
- *     export KOREAAITEL_API_KEY="sk_..."        # 필수
- *     export KOREAAITEL_ACCOUNT_ID="AC..."      # 필수
- *     export KOREAAITEL_FROM="07012341234"      # 필수 (전화를 받을 내 번호)
+ *     export KAT_API_KEY="sk_..."        # 필수
+ *     export KAT_ACCOUNT_ID="AC..."      # 필수
+ *     export KAT_FROM="07012341234"      # 필수 (전화를 받을 내 번호)
  *     export OPENAI_API_KEY="sk-..."            # 필수 (GPT-Live 는 유료 등급 키가 필요하다)
  *
  * ── 실행 ──────────────────────────────────────────────────────────
  *     npx tsx examples/gpt-live-agent.ts
  *
- * KOREAAITEL_FROM 번호로 전화를 걸면 에이전트가 먼저 인사한다. Ctrl+C 로 종료.
+ * KAT_FROM 번호로 전화를 걸면 에이전트가 먼저 인사한다. Ctrl+C 로 종료.
  */
 
-import { BuiltinTool, ClawOpsAgent, GPTLive } from '@koreaaitel/sdk/agent';
+import { BuiltinTool, KATAgent, GPTLive } from '@koreaaitel/sdk/agent';
 
 const SYSTEM_PROMPT =
   "당신은 '클로숍 카페'의 전화 상담원입니다. 첫 인사는 「클로숍 카페입니다, 무엇을 도와드릴까요?」입니다. " +
   '짧고 자연스러운 존댓말로 응대하세요. 영업시간 질문은 확인한 뒤에 답하세요. ' +
   '손님이 작별 인사를 하면 인사하고 통화를 끝내세요.';
 
-const from = process.env['KOREAAITEL_FROM'];
-if (!from) throw new Error('KOREAAITEL_FROM 환경변수를 설정하세요 (전화를 받을 번호).');
+const from = process.env['KAT_FROM'];
+if (!from) throw new Error('KAT_FROM 환경변수를 설정하세요 (전화를 받을 번호).');
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from,
   session: new GPTLive({
     systemPrompt: SYSTEM_PROMPT,

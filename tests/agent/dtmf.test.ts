@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 describe('DTMF routing', () => {
   it('passive DTMF debounce flushes accumulated digits', async () => {
-    const { ClawOpsAgent } = await import('../../src/agent/agent.js');
+    const { KATAgent } = await import('../../src/agent/agent.js');
 
     const mockFeedDtmf = vi.fn().mockResolvedValue(undefined);
     const mockSession = {
@@ -12,7 +12,7 @@ describe('DTMF routing', () => {
       stop: vi.fn().mockResolvedValue(undefined),
     };
 
-    const agent = new ClawOpsAgent({
+    const agent = new KATAgent({
       apiKey: 'test',
       accountId: 'AC_test',
       from: '01012345678',

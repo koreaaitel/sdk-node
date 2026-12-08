@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Webhooks, WebhookVerificationError } from '../src/webhooks.js';
-import { ClawOpsError } from '../src/error.js';
+import { KATError } from '../src/error.js';
 
 describe('Webhooks', () => {
   const webhooks = new Webhooks();
@@ -17,9 +17,9 @@ describe('Webhooks', () => {
   }
 
   describe('WebhookVerificationError', () => {
-    it('extends ClawOpsError', () => {
+    it('extends KATError', () => {
       const err = new WebhookVerificationError();
-      expect(err).toBeInstanceOf(ClawOpsError);
+      expect(err).toBeInstanceOf(KATError);
       expect(err.name).toBe('WebhookVerificationError');
     });
 

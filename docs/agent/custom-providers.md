@@ -263,10 +263,10 @@ get sampleRate(): number {
 ## 제공자 조합 예시
 
 ```typescript
-import { ClawOpsAgent, PipelineSession, DeepgramSTT, AnthropicLLM } from '@koreaaitel/sdk/agent';
+import { KATAgent, PipelineSession, DeepgramSTT, AnthropicLLM } from '@koreaaitel/sdk/agent';
 
 // Deepgram STT + Anthropic Claude LLM + Google TTS
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new PipelineSession({
     systemPrompt: '친절한 상담원입니다.',

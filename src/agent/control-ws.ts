@@ -107,7 +107,7 @@ function rejectionMessage(status: number, code: string | null, options: ControlW
         `Issue a new key for account ${accountId} and set it.`
       );
     case 'api_key_missing':
-      return 'No API key was sent. Set the apiKey option or KOREAAITEL_API_KEY.';
+      return 'No API key was sent. Set the apiKey option or KAT_API_KEY.';
     case 'number_not_owned':
       return (
         `Number ${number ?? '(none)'} does not belong to account ${accountId} ` +
@@ -147,6 +147,24 @@ export function buildControlWsUrl(options: ControlWsOptions, role?: string): str
     url += `&role=${encodeURIComponent(role)}`;
   }
   return url;
+}
+
+/** Rejection reason headers — the new name first, then the legacy one (servers send both for a while). */
+export const ERROR_CODE_HEADERS = ['X-KAT-Error-Code', 'X-ClawOps-Error-Code'] as const;
+
+/** Reads the rejection reason from handshake response headers. Header names are matched case-insensitively. */
+export function rejectionCode(
+  headers: Record<string, string | string[] | undefined> | null | undefined,
+): string | null {
+  if (!headers) return null;
+  const lowered = new Map<string, string | string[] | undefined>();
+  for (const [k, v] of Object.entries(headers)) lowered.set(k.toLowerCase(), v);
+  for (const name of ERROR_CODE_HEADERS) {
+    const header = lowered.get(name.toLowerCase());
+    const value = Array.isArray(header) ? header[0] : header;
+    if (value) return value;
+  }
+  return null;
 }
 
 export class ControlWebSocket {
@@ -416,8 +434,7 @@ export class ControlWebSocket {
     // the handshake to us: read the status, then terminate() to get the usual error + close.
     ws.on('unexpected-response', (_req, res) => {
       const status = res.statusCode ?? 0;
-      const header = res.headers['x-clawops-error-code'];
-      const code = (Array.isArray(header) ? header[0] : header) || null;
+      const code = rejectionCode(res.headers);
       res.resume();
       if (REJECTED_HANDSHAKE_STATUSES.has(status)) {
         const err = new AgentAuthRejectedError(

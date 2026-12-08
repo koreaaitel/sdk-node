@@ -13,8 +13,8 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { createServer, type Server } from 'node:http';
 
-import { ControlWebSocket } from '../../src/agent/control-ws.js';
-import { ClawOpsAgent } from '../../src/agent/agent.js';
+import { ControlWebSocket, rejectionCode } from '../../src/agent/control-ws.js';
+import { KATAgent } from '../../src/agent/agent.js';
 import { AgentAuthRejectedError } from '../../src/index.js';
 import type { Session } from '../../src/agent/pipeline/base.js';
 
@@ -24,7 +24,11 @@ interface Harness {
   close: () => Promise<void>;
 }
 
-async function startRejectingServer(status: number, code: string | null): Promise<Harness> {
+async function startRejectingServer(
+  status: number,
+  code: string | null,
+  headers?: Record<string, string>,
+): Promise<Harness> {
   const server: Server = createServer();
   let attempts = 0;
   server.on('upgrade', (_req, socket) => {
@@ -33,7 +37,13 @@ async function startRejectingServer(status: number, code: string | null): Promis
     socket.end(
       `HTTP/1.1 ${status} Refused\r\n` +
         'Connection: close\r\n' +
-        (code ? `X-ClawOps-Error-Code: ${code}\r\n` : '') +
+        (headers
+          ? Object.entries(headers)
+              .map(([k, v]) => `${k}: ${v}\r\n`)
+              .join('')
+          : code
+            ? `X-KAT-Error-Code: ${code}\r\n`
+            : '') +
         `Content-Length: ${Buffer.byteLength(body)}\r\n\r\n` +
         body,
     );
@@ -99,6 +109,29 @@ describe('ControlWebSocket — refused handshake', () => {
     expect(client.rejected).toBe(refusal);
   });
 
+  it.each([
+    [{ 'X-KAT-Error-Code': 'api_key_invalid' }, 'api_key_invalid'],
+    // An older server that only sends the legacy name.
+    [{ 'X-ClawOps-Error-Code': 'api_key_invalid' }, 'api_key_invalid'],
+    // Both sent — the new name wins.
+    [{ 'X-KAT-Error-Code': 'number_not_owned', 'X-ClawOps-Error-Code': 'api_key_invalid' }, 'number_not_owned'],
+  ] as const)('reason header %o → code %s', async (headers, expected) => {
+    harness = await startRejectingServer(403, null, headers);
+    client = new ControlWebSocket({
+      baseUrl: harness.url,
+      apiKey: 'key',
+      accountId: 'AC1',
+      number: '07012345678',
+    });
+    await client.connect();
+    const err = await client.waitConnected().then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(err).toBeInstanceOf(AgentAuthRejectedError);
+    expect((err as AgentAuthRejectedError).code).toBe(expected);
+  });
+
   it.each([429, 503])('%d → keeps reconnecting', async (status) => {
     harness = await startRejectingServer(status, null);
     const rejected: AgentAuthRejectedError[] = [];
@@ -127,7 +160,7 @@ function fakeSession(): Session {
   } as unknown as Session;
 }
 
-describe('ClawOpsAgent — refused control connection', () => {
+describe('KATAgent — refused control connection', () => {
   afterEach(() => {
     process.removeAllListeners('SIGTERM');
     process.removeAllListeners('SIGINT');
@@ -135,7 +168,7 @@ describe('ClawOpsAgent — refused control connection', () => {
 
   it('connect() throws the refusal itself and nothing keeps retrying behind it', async () => {
     const harness = await startRejectingServer(403, 'api_key_invalid');
-    const agent = new ClawOpsAgent({
+    const agent = new KATAgent({
       apiKey: 'sk_revoked',
       accountId: 'AC1',
       from: '07012345678',
@@ -161,7 +194,7 @@ describe('ClawOpsAgent — refused control connection', () => {
   });
 
   it('a refusal while serving ends serve() with that error after draining', async () => {
-    const agent = new ClawOpsAgent({
+    const agent = new KATAgent({
       apiKey: 'sk_test',
       accountId: 'AC1',
       from: '07012345678',
@@ -183,5 +216,18 @@ describe('ClawOpsAgent — refused control connection', () => {
     // No 20-second handover wait for a refused slot — the default test timeout would catch it.
     await expect(agent.serve()).rejects.toBe(err);
     expect(drains).toEqual([{ releaseSlot: true }]);
+  });
+});
+
+describe('rejectionCode', () => {
+  it.each([
+    [{ 'x-kat-error-code': 'a' }, 'a'],
+    [{ 'X-CLAWOPS-ERROR-CODE': 'b' }, 'b'],
+    [{ 'x-clawops-error-code': 'old', 'X-Kat-Error-Code': 'new' }, 'new'],
+    [{ 'x-kat-error-code': ['first', 'second'] }, 'first'],
+    [{}, null],
+    [undefined, null],
+  ] as const)('%o → %s', (headers, expected) => {
+    expect(rejectionCode(headers as Record<string, string | string[]> | undefined)).toBe(expected);
   });
 });

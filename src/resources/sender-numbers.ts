@@ -32,7 +32,7 @@ export class SenderNumbers extends APIResource {
   }
 
   /**
-   * 이 계정이 ClawOps에서 개통한 070번호·대표번호를 발신번호로 등록합니다. 등록 즉시 승인됩니다.
+   * 이 계정이 KAT에서 개통한 070번호·대표번호를 발신번호로 등록합니다. 등록 즉시 승인됩니다.
    *
    * - 한 번에 한 번호씩 등록합니다. 하이픈·`+82` 표기도 받습니다.
    * - 이미 등록된 번호면 `409 sender_number_already_registered` — 이미 발송에 쓸 수 있는 상태입니다.
@@ -50,7 +50,7 @@ export class SenderNumbers extends APIResource {
    * 발신번호를 삭제합니다. 그 번호로는 바로 문자를 보낼 수 없고(유예도 함께 끝남) 회선 수 한도에서
    * 빠집니다. 번호 자체는 반납되지 않습니다.
    *
-   * API 로는 ClawOps에서 개통한 번호(`verificationMethod === 'own_provisioned'`)만 삭제할 수 있습니다 —
+   * API 로는 KAT에서 개통한 번호(`verificationMethod === 'own_provisioned'`)만 삭제할 수 있습니다 —
    * 그 밖은 `409 sender_number_not_deletable_via_api`(콘솔에서 삭제).
    */
   async delete(senderNumberId: string, options: RequestOptions = {}): Promise<void> {

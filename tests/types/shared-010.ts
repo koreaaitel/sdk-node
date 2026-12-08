@@ -1,4 +1,4 @@
-import { ClawOps } from '../../src/index.js';
+import { KAT } from '../../src/index.js';
 import type {
   Call,
   CallCreateParams,
@@ -7,16 +7,16 @@ import type {
   OutboundCallerIdMode,
   Shared010CallCreateParams,
 } from '../../src/index.js';
-import { ClawOpsAgent } from '../../src/agent/index.js';
-import type { ClawOpsAgentOptions, NumberlessClawOpsAgentOptions } from '../../src/agent/index.js';
+import { KATAgent } from '../../src/agent/index.js';
+import type { KATAgentOptions, NumberlessKATAgentOptions } from '../../src/agent/index.js';
 
-declare const client: ClawOps;
-declare const session: ClawOpsAgentOptions['session'];
+declare const client: KAT;
+declare const session: KATAgentOptions['session'];
 declare const optionalMode: OutboundCallerIdMode | undefined;
 declare const originalParams: CallCreateParams;
 declare const callParams: CallCreateParams | Shared010CallCreateParams;
 declare const createRequest: CallCreateRequest;
-declare const agentOptions: ClawOpsAgentOptions | NumberlessClawOpsAgentOptions;
+declare const agentOptions: KATAgentOptions | NumberlessKATAgentOptions;
 
 const to = '01099998888';
 const from = '07012341234';
@@ -84,16 +84,16 @@ void client.calls.create({ to, callerIdMode, agentId, variables });
 // @ts-expect-error Start variables require a call flow, including when From is present.
 void client.calls.create({ to, from, callerIdMode, url, variables });
 
-const numberLinkedAgent = new ClawOpsAgent({ session, from });
-const numberlessAgent = new ClawOpsAgent({ session, sdkAgentId });
-new ClawOpsAgent(agentOptions);
+const numberLinkedAgent = new KATAgent({ session, from });
+const numberlessAgent = new KATAgent({ session, sdkAgentId });
+new KATAgent(agentOptions);
 void numberLinkedAgent.call(to);
 void numberLinkedAgent.call(to, { callerIdMode });
 void numberlessAgent.call(to);
 // @ts-expect-error First-leg caller ID mode is distinct from a transfer's caller ID mode.
 void numberLinkedAgent.call(to, { callerIdMode: 'original' });
 // @ts-expect-error An agent constructor requires a connection identity.
-new ClawOpsAgent({ session });
+new KATAgent({ session });
 const mixedAgentOptions = { session, from, sdkAgentId };
 // @ts-expect-error From and sdkAgentId identify mutually exclusive connection types.
-new ClawOpsAgent(mixedAgentOptions);
+new KATAgent(mixedAgentOptions);

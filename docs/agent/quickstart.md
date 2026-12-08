@@ -21,13 +21,13 @@ npm install @koreaaitel/sdk ws @modelcontextprotocol/sdk
 npm install @koreaaitel/sdk @livekit/agents @livekit/rtc-node
 ```
 
-기존 `npm install @teamlearners/clawops`도 지원합니다. 기존 패키지를 쓰는 프로젝트는 현재 import 경로를 계속 사용할 수 있습니다.
+0.x 에서 올라오셨다면 **아무것도 바꾸지 않아도 됩니다.** `npm install @teamlearners/clawops` 는 같은 버전의 `@koreaaitel/sdk` 를 그대로 다시 내보내는 패키지로 계속 나오고, `ClawOps`·`ClawOpsAgent`·`ClawOpsMessageService` 같은 옛 이름과 `CLAWOPS_*`·`KOREAAITEL_*` 환경변수도 같은 객체·같은 값으로 계속 동작합니다. 새 프로젝트는 `@koreaaitel/sdk` 와 새 이름(`KAT`, `KATAgent` …)을 권장합니다. 자세한 내용은 [CHANGELOG 1.0.0](https://github.com/koreaaitel/sdk-node/blob/main/CHANGELOG.md#100) 을 보세요.
 
 ## 환경변수
 
 ```bash
-export KOREAAITEL_API_KEY="sk_..."
-export KOREAAITEL_ACCOUNT_ID="AC..."
+export KAT_API_KEY="sk_..."
+export KAT_ACCOUNT_ID="AC..."
 export OPENAI_API_KEY="sk-..."           # OpenAI Realtime / OpenAILLM
 export ANTHROPIC_API_KEY="..."           # AnthropicLLM
 export GOOGLE_API_KEY="..."              # Gemini Realtime / GeminiLLM (Google AI)
@@ -49,9 +49,9 @@ export ELEVENLABS_API_KEY="..."          # Pipeline: ElevenLabsTTS
 ## 최소 예제
 
 ```typescript
-import { ClawOpsAgent, OpenAIRealtime } from '@koreaaitel/sdk/agent';
+import { KATAgent, OpenAIRealtime } from '@koreaaitel/sdk/agent';
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new OpenAIRealtime({
     systemPrompt: '친절한 고객센터 상담원입니다.',
@@ -66,9 +66,9 @@ await agent.serve(); // Ctrl+C로 종료
 ## 설정 옵션
 
 ```typescript
-import { ClawOpsAgent, OpenAIRealtime } from '@koreaaitel/sdk/agent';
+import { KATAgent, OpenAIRealtime } from '@koreaaitel/sdk/agent';
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   // 필수
   from: '07012341234',
   session: new OpenAIRealtime({
@@ -101,9 +101,9 @@ const agent = new ClawOpsAgent({
 ### Gemini Realtime 사용 시
 
 ```typescript
-import { ClawOpsAgent, GeminiRealtime } from '@koreaaitel/sdk/agent';
+import { KATAgent, GeminiRealtime } from '@koreaaitel/sdk/agent';
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new GeminiRealtime({
     systemPrompt: '상담원입니다.',
@@ -121,9 +121,9 @@ Gemini Live API의 음성 감지 세부 설정을 `realtimeInputConfig`로 전�
 구조는 [@google/genai SDK의 `RealtimeInputConfig`](https://ai.google.dev/gemini-api/docs/live-api/capabilities#configure-automatic-vad)를 그대로 따릅니다.
 
 ```typescript
-import { ClawOpsAgent, GeminiRealtime } from '@koreaaitel/sdk/agent';
+import { KATAgent, GeminiRealtime } from '@koreaaitel/sdk/agent';
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new GeminiRealtime({
     systemPrompt: '상담원입니다.',
@@ -157,7 +157,7 @@ session: new GeminiRealtime({
   model: 'gemini-3.8-live',
   inputAudioTranscription: {
     languageCodes: ['ko-KR'],
-    customVocabulary: ['클로옵스', 'ClawOps'],
+    customVocabulary: ['한국AI통신', 'KAT'],
   },
 }),
 ```
@@ -241,7 +241,7 @@ session: new GeminiRealtime({
 `gemini-3.8-live-extended-thinking` 은 비동기 도구 실행만 가능해, 도구 결과를 기다리는 동안 모델이
 말할 수 있습니다. 도구를 쓰는 전화 에이전트에는 `gemini-3.8-live` 를 권장합니다.
 
-타이밍 문제를 보고할 때는 `CLAWOPS_GEMINI_DEBUG=1` 로 띄워 `[gemini-trace]` 로그를 함께 보내 주세요.
+타이밍 문제를 보고할 때는 `KAT_GEMINI_DEBUG=1` 로 띄워 `[gemini-trace]` 로그를 함께 보내 주세요.
 
 #### 도구별 비동기 실행 (`behavior`·`scheduling`)
 
@@ -319,9 +319,9 @@ agent.on('call_start', (call) => {
 ## 발신 (Outbound Call)
 
 ```typescript
-import { ClawOpsAgent, OpenAIRealtime } from '@koreaaitel/sdk/agent';
+import { KATAgent, OpenAIRealtime } from '@koreaaitel/sdk/agent';
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012345678',
   session: new OpenAIRealtime({
     systemPrompt: '예약 확인 도우미입니다.',
@@ -352,9 +352,9 @@ const session2 = await agent.call('01012345678');
 공용 010 발신이 활성화된 계정에서는 `sdkAgentId`로 자체 호스팅 에이전트를 연결할 수 있습니다. 같은 에이전트는 재시작 후에도 같은 ID로 연결합니다.
 
 ```typescript
-import { ClawOpsAgent, OpenAIRealtime } from '@koreaaitel/sdk/agent';
+import { KATAgent, OpenAIRealtime } from '@koreaaitel/sdk/agent';
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   sdkAgentId: 'reservation-outbound',
   session: new OpenAIRealtime({ systemPrompt: '예약 확인 도우미입니다.' }),
 });
@@ -411,9 +411,9 @@ agent.on('call_failed', async (call, reason) => {
 프로세스가 이미 종료됐거나 다른 서버에서 결과를 확인해야 한다면 통화 조회 API 를 쓰세요.
 
 ```typescript
-import { ClawOps } from '@koreaaitel/sdk';
+import { KAT } from '@koreaaitel/sdk';
 
-const client = new ClawOps(); // KOREAAITEL_API_KEY / KOREAAITEL_ACCOUNT_ID 사용
+const client = new KAT(); // KAT_API_KEY / KAT_ACCOUNT_ID 사용
 const call = await client.calls.get(session.callId);
 console.log(call.status); // endedStatus 와 같은 값
 ```
@@ -450,10 +450,10 @@ console.log(call.status); // endedStatus 와 같은 값
 ## 에러 처리
 
 ```typescript
-import { ClawOpsAgent, OpenAIRealtime } from '@koreaaitel/sdk/agent';
+import { KATAgent, OpenAIRealtime } from '@koreaaitel/sdk/agent';
 import { AgentError, AgentConnectionError } from '@koreaaitel/sdk';
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new OpenAIRealtime({
     systemPrompt: '상담원입니다.',

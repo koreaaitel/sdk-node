@@ -114,9 +114,9 @@ vi.mock('../../src/agent/pipeline/xai-llm.js', () => ({
 
 describe('Agent integration', () => {
   it('full agent setup with tools and events', async () => {
-    const { ClawOpsAgent, OpenAIRealtime } = await import('../../src/agent/index.js');
+    const { KATAgent, OpenAIRealtime } = await import('../../src/agent/index.js');
     const session = new OpenAIRealtime({ systemPrompt: 'test' });
-    const agent = new ClawOpsAgent({
+    const agent = new KATAgent({
       apiKey: 'sk_test',
       accountId: 'AC123',
       from: '07012345678',
@@ -172,11 +172,11 @@ describe('Agent integration', () => {
   });
 
   it('agent with MCP servers config', async () => {
-    const { ClawOpsAgent, OpenAIRealtime, mcpServerStdio } = await import(
+    const { KATAgent, OpenAIRealtime, mcpServerStdio } = await import(
       '../../src/agent/index.js'
     );
     const session = new OpenAIRealtime({ systemPrompt: 'test' });
-    const agent = new ClawOpsAgent({
+    const agent = new KATAgent({
       apiKey: 'sk_test',
       accountId: 'AC123',
       from: '07012345678',
@@ -190,7 +190,7 @@ describe('Agent integration', () => {
 
   it('all public imports are accessible', async () => {
     const agent = await import('../../src/agent/index.js');
-    expect(agent.ClawOpsAgent).toBeDefined();
+    expect(agent.KATAgent).toBeDefined();
     expect(agent.OpenAIRealtime).toBeDefined();
     expect(agent.GeminiRealtime).toBeDefined();
     expect(agent.PipelineSession).toBeDefined();

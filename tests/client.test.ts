@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { ClawOps } from '../src/client.js';
-import { ClawOpsError } from '../src/error.js';
+import { KAT } from '../src/client.js';
+import { KATError } from '../src/error.js';
 import { Calls } from '../src/resources/calls.js';
 import { Messages } from '../src/resources/messages.js';
 import { Numbers } from '../src/resources/numbers.js';
@@ -17,10 +17,13 @@ function mockFetch(): typeof fetch {
   );
 }
 
-describe('ClawOps client', () => {
+describe('KAT client', () => {
   const originalEnv = { ...process.env };
 
   beforeEach(() => {
+    delete process.env.KAT_API_KEY;
+    delete process.env.KAT_ACCOUNT_ID;
+    delete process.env.KAT_BASE_URL;
     delete process.env.CLAWOPS_API_KEY;
     delete process.env.CLAWOPS_ACCOUNT_ID;
     delete process.env.CLAWOPS_BASE_URL;
@@ -35,42 +38,42 @@ describe('ClawOps client', () => {
 
   describe('initialization', () => {
     it('creates client with apiKey and accountId', () => {
-      const client = new ClawOps({
+      const client = new KAT({
         apiKey: 'sk_test_123',
         accountId: 'AC_test_456',
         fetch: mockFetch(),
         baseURL: 'http://localhost:3000',
       });
 
-      expect(client).toBeInstanceOf(ClawOps);
+      expect(client).toBeInstanceOf(KAT);
     });
 
-    it('throws ClawOpsError when apiKey is missing', () => {
+    it('throws KATError when apiKey is missing', () => {
       expect(
         () =>
-          new ClawOps({
+          new KAT({
             accountId: 'AC_test',
             fetch: mockFetch(),
             baseURL: 'http://localhost:3000',
           }),
-      ).toThrow(ClawOpsError);
+      ).toThrow(KATError);
     });
 
-    it('throws ClawOpsError when accountId is missing', () => {
+    it('throws KATError when accountId is missing', () => {
       expect(
         () =>
-          new ClawOps({
+          new KAT({
             apiKey: 'sk_test',
             fetch: mockFetch(),
             baseURL: 'http://localhost:3000',
           }),
-      ).toThrow(ClawOpsError);
+      ).toThrow(KATError);
     });
 
     it('throws when both apiKey and accountId are missing', () => {
       expect(
-        () => new ClawOps({ fetch: mockFetch(), baseURL: 'http://localhost:3000' }),
-      ).toThrow(ClawOpsError);
+        () => new KAT({ fetch: mockFetch(), baseURL: 'http://localhost:3000' }),
+      ).toThrow(KATError);
     });
   });
 
@@ -79,32 +82,56 @@ describe('ClawOps client', () => {
       process.env.CLAWOPS_API_KEY = 'sk_env_key';
       process.env.CLAWOPS_ACCOUNT_ID = 'AC_env_account';
 
-      const client = new ClawOps({
+      const client = new KAT({
         fetch: mockFetch(),
         baseURL: 'http://localhost:3000',
       });
-      expect(client).toBeInstanceOf(ClawOps);
+      expect(client).toBeInstanceOf(KAT);
     });
 
     it('reads accountId from CLAWOPS_ACCOUNT_ID env var', () => {
       process.env.CLAWOPS_API_KEY = 'sk_env_key';
       process.env.CLAWOPS_ACCOUNT_ID = 'AC_env_account';
 
-      const client = new ClawOps({
+      const client = new KAT({
         fetch: mockFetch(),
         baseURL: 'http://localhost:3000',
       });
-      expect(client).toBeInstanceOf(ClawOps);
+      expect(client).toBeInstanceOf(KAT);
     });
 
-    it('reads KOREAAITEL_* env vars first', async () => {
+    it('reads KAT_* env vars before KOREAAITEL_* and CLAWOPS_*', async () => {
+      process.env.KAT_API_KEY = 'sk_kat_key';
+      process.env.KAT_ACCOUNT_ID = 'AC_kat_account';
+      process.env.KAT_BASE_URL = 'http://localhost:4100';
+      process.env.KOREAAITEL_API_KEY = 'sk_new_key';
+      process.env.KOREAAITEL_ACCOUNT_ID = 'AC_new_account';
+      process.env.CLAWOPS_API_KEY = 'sk_old_key';
+      process.env.CLAWOPS_ACCOUNT_ID = 'AC_old_account';
+      process.env.CLAWOPS_BASE_URL = 'http://localhost:4200';
+      let seenUrl = '';
+      let seenAuth = '';
+      const client = new KAT({
+        fetch: (async (url: string, init?: RequestInit) => {
+          seenUrl = String(url);
+          seenAuth = new Headers(init?.headers).get('authorization') ?? '';
+          return new Response(JSON.stringify({ data: [], meta: {} }), { status: 200, headers: { 'content-type': 'application/json' } });
+        }) as typeof fetch,
+      });
+      await client.calls.list().catch(() => undefined);
+      expect(seenUrl).toContain('http://localhost:4100');
+      expect(seenUrl).toContain('AC_kat_account');
+      expect(seenAuth).toBe('Bearer sk_kat_key');
+    });
+
+    it('reads KOREAAITEL_* env vars before CLAWOPS_*', async () => {
       process.env.KOREAAITEL_API_KEY = 'sk_new_key';
       process.env.KOREAAITEL_ACCOUNT_ID = 'AC_new_account';
       process.env.CLAWOPS_API_KEY = 'sk_old_key';
       process.env.CLAWOPS_ACCOUNT_ID = 'AC_old_account';
       let seenUrl = '';
       let seenAuth = '';
-      const client = new ClawOps({
+      const client = new KAT({
         fetch: (async (url: string, init?: RequestInit) => {
           seenUrl = String(url);
           seenAuth = new Headers(init?.headers).get('authorization') ?? '';
@@ -122,13 +149,13 @@ describe('ClawOps client', () => {
       process.env.CLAWOPS_ACCOUNT_ID = 'AC_env_account';
 
       // Should not throw because options take precedence
-      const client = new ClawOps({
+      const client = new KAT({
         apiKey: 'sk_option_key',
         accountId: 'AC_option_account',
         fetch: mockFetch(),
         baseURL: 'http://localhost:3000',
       });
-      expect(client).toBeInstanceOf(ClawOps);
+      expect(client).toBeInstanceOf(KAT);
     });
 
     it('reads baseURL from CLAWOPS_BASE_URL env var', () => {
@@ -136,16 +163,16 @@ describe('ClawOps client', () => {
       process.env.CLAWOPS_ACCOUNT_ID = 'AC_test';
       process.env.CLAWOPS_BASE_URL = 'http://localhost:8080';
 
-      const client = new ClawOps({ fetch: mockFetch() });
-      expect(client).toBeInstanceOf(ClawOps);
+      const client = new KAT({ fetch: mockFetch() });
+      expect(client).toBeInstanceOf(KAT);
     });
   });
 
   describe('resource getters', () => {
-    let client: ClawOps;
+    let client: KAT;
 
     beforeEach(() => {
-      client = new ClawOps({
+      client = new KAT({
         apiKey: 'sk_test',
         accountId: 'AC_test',
         fetch: mockFetch(),
@@ -183,7 +210,7 @@ describe('ClawOps client', () => {
 
   describe('accounts()', () => {
     it('returns AccountContext for the given accountId', () => {
-      const client = new ClawOps({
+      const client = new KAT({
         apiKey: 'sk_test',
         accountId: 'AC_default',
         fetch: mockFetch(),
@@ -195,7 +222,7 @@ describe('ClawOps client', () => {
     });
 
     it('AccountContext has resource getters', () => {
-      const client = new ClawOps({
+      const client = new KAT({
         apiKey: 'sk_test',
         accountId: 'AC_default',
         fetch: mockFetch(),

@@ -10,7 +10,7 @@ import { clearStaleReadyMarker } from './deploy-checks.js';
 // Importing this module means a new agent process has started, so whatever readiness marker is
 // still on disk belongs, by definition, to a previous one.
 //
-// Deferring it to the ClawOpsAgent constructor or to connect() is too late — the heavy imports
+// Deferring it to the KATAgent constructor or to connect() is too late — the heavy imports
 // and the model clients warming up happen *before* either. A read-only-rootfs deploy commonly
 // mounts an emptyDir at /tmp, and that volume outlives a container restart: after a SIGKILL the
 // previous marker is still there and the pod goes Ready in the meantime.
@@ -19,13 +19,16 @@ import { clearStaleReadyMarker } from './deploy-checks.js';
 // **12 seconds before it connected** (t+38.7s). Every call in those 12 seconds died.
 clearStaleReadyMarker();
 
-export { ClawOpsAgent } from './agent.js';
+export { KATAgent } from './agent.js';
 export type {
-  ClawOpsAgentOptions,
-  NumberlessClawOpsAgentOptions,
+  KATAgentOptions,
+  NumberlessKATAgentOptions,
   AgentEventType,
   ToolConfig,
 } from './agent.js';
+
+// 0.x 이름 — 같은 객체, 계속 동작한다
+export * from './legacy-names.js';
 
 // Session
 export { CallSession, DtmfCollectorBusyError } from './session.js';
@@ -42,7 +45,7 @@ export type {
 
 // Control WebSocket — account-wide call event stream. Useful for multi-tenant
 // workers that dispatch per-call configuration dynamically instead of binding
-// one ClawOpsAgent per number.
+// one KATAgent per number.
 export { ControlWebSocket, buildControlWsUrl } from './control-ws.js';
 export type { ControlWsOptions, ControlEvent } from './control-ws.js';
 

@@ -1,15 +1,15 @@
 import { MediaProfile, mediaContract } from '../media-profile.js';
 /**
- * LiveKitSession — 유저의 LiveKit AgentSession 을 ClawOps `Session` 계약으로 감싼다.
+ * LiveKitSession — 유저의 LiveKit AgentSession 을 KAT `Session` 계약으로 감싼다.
  *
- * `ClawOpsAgent` 는 `Session`(pipeline/base.ts)만 알고 통화를 굴린다. 이 클래스가 그
+ * `KATAgent` 는 `Session`(pipeline/base.ts)만 알고 통화를 굴린다. 이 클래스가 그
  * 계약을 구현하면서 내부적으로 LiveKit AgentSession 을 돌린다 — room 없이.
  *
  * 유저는 관용적인 LiveKit 코드를 그대로 쓴다. `Agent` 서브클래스와 `AgentSession` 설정은
  * 손대지 않아도 되고, 유일한 차이는 `session.start({ room })` 을 우리가 room 없이
  * 대신 불러준다는 것이다.
  *
- * ⚠️ v0 은 동시통화 1건이다 (`ClawOpsAgent` 가 세션 인스턴스를 통화 간 공유한다).
+ * ⚠️ v0 은 동시통화 1건이다 (`KATAgent` 가 세션 인스턴스를 통화 간 공유한다).
  * `create` 를 팩토리로 받아두었으므로, 추후 통화당 격리로 넘어갈 때 유저 코드는 그대로 둔다.
  */
 
@@ -22,10 +22,10 @@ import type { ToolRegistry } from '../tool.js';
 import type { BuiltinTool } from '../builtin-tool.js';
 import type { SessionTelemetry } from '../telemetry.js';
 import { BufferingCall, attachBuffered } from '../pipeline/buffering-call.js';
-import { loadClawOpsIO } from './io.js';
-import type { ClawOpsAudioInputInstance, ClawOpsAudioOutputInstance } from './io.js';
-import { createClawOpsPhoneTools } from './toolset.js';
-import type { ClawOpsPhoneTools } from './toolset.js';
+import { loadKATIO } from './io.js';
+import type { KATAudioInputInstance, KATAudioOutputInstance } from './io.js';
+import { createKATPhoneTools } from './toolset.js';
+import type { KATPhoneTools } from './toolset.js';
 
 /**
  * 통화당 1회 호출되는 팩토리. `[AgentSession, Agent]` 를 반환한다.
@@ -43,9 +43,9 @@ export class LiveKitSession implements Session {
   private _session: any = null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private _agent: any = null;
-  private _input: ClawOpsAudioInputInstance | null = null;
-  private _output: ClawOpsAudioOutputInstance | null = null;
-  private _phone: ClawOpsPhoneTools | null = null;
+  private _input: KATAudioInputInstance | null = null;
+  private _output: KATAudioOutputInstance | null = null;
+  private _phone: KATPhoneTools | null = null;
   private _target: CallSession | BufferingCall | null = null;
   /** 유저 원본 도구 스냅샷 (우리 도구 추가 전). attach 재적용 시 누적 방지. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -65,7 +65,7 @@ export class LiveKitSession implements Session {
     this._create = create;
   }
 
-  // ── ClawOpsAgent 가 duck-typing 으로 주입하는 setter ──────────
+  // ── KATAgent 가 duck-typing 으로 주입하는 setter ──────────
 
   setToolRegistry(registry: ToolRegistry): void {
     this._toolRegistry = registry;
@@ -137,22 +137,22 @@ export class LiveKitSession implements Session {
     // 재진입(attach 실패 폴백) 시 이전 세션이 새지 않도록 먼저 닫는다.
     await this._closeAgentSession();
 
-    // agents import 와 IO 로드는 독립적이라 병렬로 (boot 1회, 이후 loadClawOpsIO 는 캐시).
+    // agents import 와 IO 로드는 독립적이라 병렬로 (boot 1회, 이후 loadKATIO 는 캐시).
     const [agents, io] = await Promise.all([
       import('@livekit/agents') as Promise<{ llm: unknown; voice?: { StopResponse?: unknown } }>,
-      loadClawOpsIO(),
+      loadKATIO(),
     ]);
     this._llm = (agents as { llm: unknown }).llm;
     this._StopResponse = (agents as { voice?: { StopResponse?: unknown } }).voice?.StopResponse;
-    const { ClawOpsAudioInput, ClawOpsAudioOutput } = io;
+    const { KATAudioInput, KATAudioOutput } = io;
 
     const target: CallSession | BufferingCall = call ?? new BufferingCall();
 
     const [session, agent] = await this._create(call);
     this._validate(session, agent);
 
-    const input = new ClawOpsAudioInput(this.options.mediaProfile);
-    const output = new ClawOpsAudioOutput(target as unknown as {
+    const input = new KATAudioInput(this.options.mediaProfile);
+    const output = new KATAudioOutput(target as unknown as {
       sendAudio(audio: Buffer): void | Promise<void>;
       clearAudio(): void;
     }, this.options.mediaProfile);
@@ -203,7 +203,7 @@ export class LiveKitSession implements Session {
     const bridged = this._bridgeRegistry(this._toolRegistry, taken);
 
     const enabled = this._builtinTools ?? new Set<BuiltinTool>();
-    this._phone = createClawOpsPhoneTools(llm, {
+    this._phone = createKATPhoneTools(llm, {
       enabled,
       excludeNames: taken,
       StopResponse: this._StopResponse,
@@ -244,7 +244,7 @@ export class LiveKitSession implements Session {
   }
 
   /**
-   * LiveKit 의 최종 대화 항목을 ClawOps `transcript` 훅으로 흘려보낸다.
+   * LiveKit 의 최종 대화 항목을 KAT `transcript` 훅으로 흘려보낸다.
    *
    * 네이티브 세션(OpenAI/Gemini/Pipeline)은 `call._emit('transcript', role, text)` 를
    * 부른다. `@on('transcript')` 로 트랜스크립트를 모으는 기존 앱이 세션만 바꿔도 그대로

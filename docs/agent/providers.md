@@ -1,6 +1,6 @@
 # 제공자 호환성
 
-ClawOps Voice Agent SDK의 제공자 목록입니다. 검증 상태를 확인하고 사용하세요.
+KAT Voice Agent SDK의 제공자 목록입니다. 검증 상태를 확인하고 사용하세요.
 
 > 커스텀 제공자를 직접 구현할 수도 있습니다. [커스텀 제공자 가이드](custom-providers.md)를 참고하세요.
 

@@ -19,14 +19,14 @@ const provider = new NodeTracerProvider();
 provider.addSpanProcessor(new BatchSpanProcessor(new OTLPTraceExporter()));
 provider.register();
 
-import { ClawOpsAgent, OpenAIRealtime, setTracingConfig } from '@koreaaitel/sdk/agent';
+import { KATAgent, OpenAIRealtime, setTracingConfig } from '@koreaaitel/sdk/agent';
 
 setTracingConfig({
   enabled: true,
   serviceName: 'my-call-center',
 });
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new OpenAIRealtime({
     systemPrompt: '상담원입니다.',
@@ -39,7 +39,7 @@ const agent = new ClawOpsAgent({
 | 옵션 | 타입 | 기본값 | 설명 |
 |------|------|--------|------|
 | `enabled` | `boolean` | `true` | Tracing 활성화 여부 |
-| `serviceName` | `string` | `"clawops-agent"` | OTEL 서비스 이름 |
+| `serviceName` | `string` | `"clawops-agent"` | OTEL 서비스 이름 (0.x 와 같은 값 — 기존 대시보드가 그대로 맞습니다) |
 
 ## Span 구조
 

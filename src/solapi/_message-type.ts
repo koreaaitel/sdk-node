@@ -24,14 +24,14 @@ export function euckrByteLength(text: string): number {
 export const normalizePhone = (value: string): string => value.replace(/-/g, '');
 
 /**
- * ClawOps 로 보낼 때의 메시지 타입.
+ * KAT 로 보낼 때의 메시지 타입.
  * 명시된 sms/lms 는 그대로 존중하고, 그 외에는 서버와 같은 규칙으로 정한다.
  */
 /** 메시지 타입을 한 가지 표기로 통일한다. 없으면 빈 문자열 */
 export const upperType = (message: { type?: unknown }): string =>
   message.type === undefined ? '' : String(message.type).toUpperCase();
 
-export function clawopsType(message: {
+export function katType(message: {
   type?: unknown;
   text?: string | null;
   subject?: string | null;

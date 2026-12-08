@@ -5,15 +5,15 @@
  * 더 청구된다. 시험 삼아 돌릴 때는 본인 번호를 `TO` 로 두는 편이 좋다.
  *
  * ── 환경변수 ──────────────────────────────────────────────────────
- *     export CLAWOPS_API_KEY="sk_..."
- *     export CLAWOPS_ACCOUNT_ID="AC..."
+ *     export KAT_API_KEY="sk_..."
+ *     export KAT_ACCOUNT_ID="AC..."
  *     export TO="01012345678"        # 수신번호
  *     export FROM="07052358010"      # 계정에 등록된 발신번호(대체발송에 쓰인다)
  *
  * ── 실행 ──────────────────────────────────────────────────────────
  *     npx tsx examples/kakao-ata-send.ts
  */
-import ClawOps, { BadRequestError, UnprocessableEntityError } from '@teamlearners/clawops';
+import KAT, { BadRequestError, UnprocessableEntityError } from '@koreaaitel/sdk';
 
 const to = process.env.TO;
 const from = process.env.FROM;
@@ -22,7 +22,7 @@ if (!to || !from) {
   process.exit(1);
 }
 
-const client = new ClawOps();
+const client = new KAT();
 
 // 1. 연결된 채널
 const channels = await client.kakao.channels.list({ status: 'connected' });

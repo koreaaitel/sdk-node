@@ -13,13 +13,20 @@
  */
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { mkdtempSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, existsSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { get as httpGet } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Logger } from 'pino';
 
-import { writeReadyMarker, removeReadyMarker } from '../../src/agent/deploy-checks.js';
+import {
+  DEFAULT_READY_FILE,
+  LEGACY_READY_FILE,
+  readyFilePaths,
+  removeReadyMarker,
+  setDefaultReadyFilesForTesting,
+  writeReadyMarker,
+} from '../../src/agent/deploy-checks.js';
 import { startHealthServer } from '../../src/agent/health.js';
 
 const fakeLog = () => {
@@ -27,15 +34,15 @@ const fakeLog = () => {
   return { log: { warn, info: vi.fn(), debug: vi.fn() } as unknown as Logger, warn };
 };
 
-const saved = process.env.CLAWOPS_READY_FILE;
+const saved = process.env.KAT_READY_FILE;
 afterEach(() => {
-  if (saved === undefined) delete process.env.CLAWOPS_READY_FILE;
-  else process.env.CLAWOPS_READY_FILE = saved;
+  if (saved === undefined) delete process.env.KAT_READY_FILE;
+  else process.env.KAT_READY_FILE = saved;
 });
 
 function markerPath(): string {
-  const p = join(mkdtempSync(join(tmpdir(), 'clawops-ready-')), 'ready');
-  process.env.CLAWOPS_READY_FILE = p;
+  const p = join(mkdtempSync(join(tmpdir(), 'kat-ready-')), 'ready');
+  process.env.KAT_READY_FILE = p;
   return p;
 }
 
@@ -69,13 +76,13 @@ describe('readiness marker', () => {
 
   it('an empty value turns it off', () => {
     const p = markerPath();
-    process.env.CLAWOPS_READY_FILE = '';
+    process.env.KAT_READY_FILE = '';
     writeReadyMarker(fakeLog().log);
     expect(existsSync(p)).toBe(false);
   });
 
   it('an unwritable path does not block startup, and is not silent', () => {
-    process.env.CLAWOPS_READY_FILE = '/this/path/cannot/exist/ready';
+    process.env.KAT_READY_FILE = '/this/path/cannot/exist/ready';
     const { log, warn } = fakeLog();
     expect(() => writeReadyMarker(log)).not.toThrow();
     // Staying quiet means the probe never passes and nobody knows why.
@@ -128,5 +135,97 @@ describe('/healthz', () => {
     } finally {
       await new Promise<void>((r) => server.close(() => r()));
     }
+  });
+});
+
+describe('readiness marker — default paths', () => {
+  const savedLegacy = process.env.CLAWOPS_READY_FILE;
+  let restore: (() => void) | null = null;
+  let dir = '';
+  afterEach(() => {
+    restore?.();
+    restore = null;
+    if (savedLegacy === undefined) delete process.env.CLAWOPS_READY_FILE;
+    else process.env.CLAWOPS_READY_FILE = savedLegacy;
+  });
+
+  function useDefaults(): { fresh: string; legacy: string } {
+    delete process.env.KAT_READY_FILE;
+    delete process.env.CLAWOPS_READY_FILE;
+    dir = mkdtempSync(join(tmpdir(), 'kat-defaults-'));
+    const fresh = join(dir, 'kat-ready');
+    const legacy = join(dir, 'clawops-ready');
+    restore = setDefaultReadyFilesForTesting([fresh, legacy]);
+    return { fresh, legacy };
+  }
+
+  it('the new default is /tmp/kat-ready, the previous one /tmp/clawops-ready', () => {
+    expect(DEFAULT_READY_FILE).toBe('/tmp/kat-ready');
+    expect(LEGACY_READY_FILE).toBe('/tmp/clawops-ready');
+    delete process.env.KAT_READY_FILE;
+    delete process.env.CLAWOPS_READY_FILE;
+    expect(readyFilePaths()).toEqual(['/tmp/kat-ready', '/tmp/clawops-ready']);
+  });
+
+  it('writes and removes both, so probes on the previous path keep passing', () => {
+    const { fresh, legacy } = useDefaults();
+    writeReadyMarker(fakeLog().log);
+    expect(existsSync(fresh)).toBe(true);
+    expect(existsSync(legacy)).toBe(true);
+    removeReadyMarker();
+    expect(existsSync(fresh)).toBe(false);
+    expect(existsSync(legacy)).toBe(false);
+  });
+
+  it('an explicit KAT_READY_FILE is the only path', () => {
+    const { fresh, legacy } = useDefaults();
+    const custom = join(dir, 'custom');
+    process.env.KAT_READY_FILE = custom;
+    writeReadyMarker(fakeLog().log);
+    expect(existsSync(custom)).toBe(true);
+    expect(existsSync(fresh)).toBe(false);
+    expect(existsSync(legacy)).toBe(false);
+  });
+
+  it('an explicit legacy CLAWOPS_READY_FILE is the only path', () => {
+    const { fresh, legacy } = useDefaults();
+    const custom = join(dir, 'custom-legacy');
+    process.env.CLAWOPS_READY_FILE = custom;
+    writeReadyMarker(fakeLog().log);
+    expect(existsSync(custom)).toBe(true);
+    expect(existsSync(fresh)).toBe(false);
+    expect(existsSync(legacy)).toBe(false);
+  });
+
+  it('an empty value writes neither', () => {
+    const { fresh, legacy } = useDefaults();
+    process.env.KAT_READY_FILE = '';
+    writeReadyMarker(fakeLog().log);
+    expect(existsSync(fresh)).toBe(false);
+    expect(existsSync(legacy)).toBe(false);
+  });
+
+  it('one unwritable path still writes the other, and warns for that path only', () => {
+    const { fresh } = useDefaults();
+    restore?.();
+    restore = setDefaultReadyFilesForTesting([fresh, '/this/path/cannot/exist/clawops-ready']);
+    const { log, warn } = fakeLog();
+    writeReadyMarker(log);
+    expect(existsSync(fresh)).toBe(true);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toContain('/this/path/cannot/exist/clawops-ready');
+  });
+
+  it.skipIf(process.platform === 'win32')('does not follow a symlink planted at the marker path', () => {
+    const { fresh, legacy } = useDefaults();
+    const victim = join(dir, 'victim');
+    writeFileSync(victim, 'original');
+    symlinkSync(victim, legacy);
+    const { log, warn } = fakeLog();
+    writeReadyMarker(log);
+    expect(readFileSync(victim, 'utf8')).toBe('original');
+    expect(existsSync(fresh)).toBe(true);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toContain(legacy);
   });
 });

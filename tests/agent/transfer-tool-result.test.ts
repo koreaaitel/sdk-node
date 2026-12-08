@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { BuiltinTool } from '../../src/agent/builtin-tool.js';
-import { createClawOpsPhoneTools } from '../../src/agent/livekit/toolset.js';
+import { createKATPhoneTools } from '../../src/agent/livekit/toolset.js';
 import { executeBuiltinTool } from '../../src/agent/pipeline/builtin-tool-schemas.js';
 import { transferResultForModel, waitForTransferResult } from '../../src/agent/transfer-tool.js';
 import type { CallSession } from '../../src/agent/session.js';
@@ -73,7 +73,7 @@ describe('LiveKit transfer_call 끼어들기', () => {
       tool: (t: unknown) => t,
       Toolset: { create: (t: unknown) => t },
     };
-    const phone = createClawOpsPhoneTools(llm, { enabled: new Set([BuiltinTool.TRANSFER_CALL]) });
+    const phone = createKATPhoneTools(llm, { enabled: new Set([BuiltinTool.TRANSFER_CALL]) });
     return phone as unknown as {
       setCall(c: CallSession): void;
       toolset: { tools: { execute(a: unknown, o?: unknown): Promise<string> }[] };
@@ -129,7 +129,7 @@ describe('LiveKit transfer_call 끼어들기', () => {
       tool: (t: unknown) => t,
       Toolset: { create: (t: unknown) => t },
     };
-    const phone = createClawOpsPhoneTools(llm, {
+    const phone = createKATPhoneTools(llm, {
       enabled: new Set([BuiltinTool.TRANSFER_CALL]),
       StopResponse,
     });

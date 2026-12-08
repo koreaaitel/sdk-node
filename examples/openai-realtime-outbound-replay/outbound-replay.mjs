@@ -113,8 +113,8 @@ let timer;
 const deadline = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Fixture timed out')), 7000); });
 try {
   await Promise.race([failure, deadline, (async () => {
-    const { ClawOpsAgent, OpenAIRealtime } = await import('@koreaaitel/sdk/agent');
-    agent = new ClawOpsAgent({
+    const { KATAgent, OpenAIRealtime } = await import('@koreaaitel/sdk/agent');
+    agent = new KATAgent({
       apiKey: kaKey,
       accountId: account,
       baseUrl: base,

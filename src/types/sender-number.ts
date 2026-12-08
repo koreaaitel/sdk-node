@@ -14,7 +14,7 @@ export const SenderNumberSchema = z
     number: z.string(),
     /** `'070'` | `'representative'`(대표번호) | `'mobile'`(이동전화) */
     type: z.string(),
-    /** `'own_provisioned'`(ClawOps 개통) | `'identity_verified'`(본인확인 이동전화) | `'usage_cert_ars'`(다른 통신사 대표번호) */
+    /** `'own_provisioned'`(KAT 개통) | `'identity_verified'`(본인확인 이동전화) | `'usage_cert_ars'`(다른 통신사 대표번호) */
     verificationMethod: z.string(),
     /** `'approved'` = 발송에 쓸 수 있음, `'pending'` = 승인 대기 */
     status: z.string(),

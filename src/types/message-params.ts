@@ -35,9 +35,9 @@ export interface TextMessageCreateParams extends MessageCreateBaseParams {
 
 /** 알림톡 템플릿 지정. 구조(본문·버튼·아이템·강조)는 검수된 템플릿이 정하고, 요청은 값만 채운다. */
 export interface KakaoSendParams {
-  /** `kakao.channels.list()` 의 `data[].id` (ClawOps 리소스 ID). */
+  /** `kakao.channels.list()` 의 `data[].id` (KAT 리소스 ID). */
   channelId: string;
-  /** `kakao.templates.list()` 의 `data[].id` (ClawOps 리소스 ID). */
+  /** `kakao.templates.list()` 의 `data[].id` (KAT 리소스 ID). */
   templateId: string;
   /**
    * 템플릿 변수. 키는 `고객명` 과 `#{고객명}` 을 모두 받는다.
@@ -83,14 +83,14 @@ export interface KakaoMessageCreateParams extends MessageCreateBaseParams {
 }
 
 interface BrandSendBaseParams {
-  /** `kakao.channels.list()` 의 `data[].id` (ClawOps 리소스 ID). */
+  /** `kakao.channels.list()` 의 `data[].id` (KAT 리소스 ID). */
   channelId: string;
 }
 
 /** 템플릿형 — 구조(본문·버튼·이미지)는 등록한 템플릿이 정하고 요청은 값만 채운다. */
 export interface BrandTemplateSendParams extends BrandSendBaseParams {
   /**
-   * `kakao.brandTemplates.list()` 의 `data[].id` (ClawOps 리소스 ID).
+   * `kakao.brandTemplates.list()` 의 `data[].id` (KAT 리소스 ID).
    */
   templateId: string;
   /**

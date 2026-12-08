@@ -4,11 +4,9 @@ on:
   push:
     tags:
       - 'v*'
-  workflow_dispatch:
 
 jobs:
   publish:
-    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -17,7 +15,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22
+          # @koreaaitel/sdk 는 npm 신뢰 게시(OIDC)로 발행한다 — 토큰 없이 Node 24(npm 11.5+)가 필요하다.
+          node-version: 24
           registry-url: https://registry.npmjs.org
           cache: npm
       - run: npm ci
@@ -25,19 +24,17 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm publish --access public --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG_NAME: ${{ github.ref_name }}
         run: gh release create "$TAG_NAME" --generate-notes
 
-  publish-koreaaitel:
+  # 옛 이름 @teamlearners/clawops 를 같은 버전으로 계속 낸다. 같은 버전의 @koreaaitel/sdk 에 정확히
+  # 의존하고 모든 진입점을 그대로 다시 내보내는 얇은 패키지다(verify/pack-legacy.mjs).
+  # 0.x 에서 이 이름을 발행하던 방식 그대로 NPM_TOKEN 으로 낸다(본 패키지는 위에서 신뢰 게시 OIDC).
+  publish-legacy:
     needs: publish
-    if: >-
-      ${{ !cancelled() && (needs.publish.result == 'success' ||
-          (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -48,17 +45,10 @@ jobs:
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      - name: Check the source matches the existing release
-        if: github.event_name == 'workflow_dispatch'
+      - name: Pack @teamlearners/clawops
+        run: node verify/pack-legacy.mjs release-packages
+      - name: Publish @teamlearners/clawops
+        run: npm publish ./release-packages/teamlearners-clawops-*.tgz --access public --provenance
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tag="v$(node -p 'require("./package.json").version')"
-          gh release view "$tag" --json isDraft --jq '.isDraft' | grep -qx false
-          git fetch --depth=1 origin "refs/tags/$tag"
-          git diff --exit-code FETCH_HEAD HEAD -- . ':(exclude).github/workflows/publish.yml'
-      - run: npm ci
-      - run: npm run build
-      - run: node verify/pack-koreaaitel.mjs release-packages
-      - name: Publish @koreaaitel/sdk
-        run: npm publish ./release-packages/koreaaitel-sdk-*.tgz --access public --provenance
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+

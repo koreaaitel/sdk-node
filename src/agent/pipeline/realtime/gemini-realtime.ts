@@ -149,9 +149,14 @@ const SETUP_TIMEOUT_MS = 15_000;
 export type GeminiToolBehavior = ToolBehavior;
 export const GEMINI_TOOL_BEHAVIORS: readonly GeminiToolBehavior[] = ['BLOCKING', 'NON_BLOCKING'];
 
-/** `CLAWOPS_GEMINI_DEBUG=1` 이면 Live 서버 메시지를 한 줄씩 info 로 남긴다(오디오는 바이트 수만). */
+/** `KAT_GEMINI_DEBUG=1` 이면 Live 서버 메시지를 한 줄씩 info 로 남긴다(오디오는 바이트 수만). */
 const TRACE_ENABLED = ['1', 'true', 'yes'].includes(
-  (process.env['CLAWOPS_GEMINI_DEBUG'] ?? '').toLowerCase(),
+  (
+    process.env['KAT_GEMINI_DEBUG'] ??
+    process.env['KOREAAITEL_GEMINI_DEBUG'] ??
+    process.env['CLAWOPS_GEMINI_DEBUG'] ??
+    ''
+  ).toLowerCase(),
 );
 
 export function isExtendedThinkingModel(model: string): boolean {
@@ -238,7 +243,7 @@ export class GeminiRealtime implements Session {
    * Gemini Live 는 connect 시점의 config 로 도구가 고정되어 세션 도중 변경할 수 없다.
    *
    * 통화 시작 시점에야 붙는 MCP 도구는 prewarm 된 세션에 넣을 방법이 없으므로,
-   * `ClawOpsAgent` 가 MCP 서버 설정과 이 플래그를 보고 prewarm 을 건너뛴다.
+   * `KATAgent` 가 MCP 서버 설정과 이 플래그를 보고 prewarm 을 건너뛴다.
    */
   readonly toolsFrozenAfterPrewarm = true;
 
@@ -378,7 +383,7 @@ export class GeminiRealtime implements Session {
     return this._toolBehavior ?? defaultToolBehavior(this._model);
   }
 
-  /** `CLAWOPS_GEMINI_DEBUG=1` 일 때만 서버·클라이언트 이벤트를 한 줄로 남긴다. */
+  /** `KAT_GEMINI_DEBUG=1` 일 때만 서버·클라이언트 이벤트를 한 줄로 남긴다. */
   private _trace(event: string, fields: Record<string, unknown> = {}): void {
     if (!TRACE_ENABLED) return;
     const kv = Object.entries(fields)

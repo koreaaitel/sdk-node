@@ -1,4 +1,4 @@
-# ClawOps Agent
+# KAT Agent
 
 AI 음성 에이전트 프레임워크. 인바운드/아웃바운드 전화를 AI로 자동 처리합니다.
 
@@ -16,7 +16,7 @@ WebSocket 역방향 연결 방식으로 ngrok 없이 로컬에서 바로 실행�
 | [이벤트 & CallSession](events.md)    | 통화 이벤트 핸들러, CallSession API   |
 | [MCP 서버](mcp.md)                   | MCP 서버 연동                         |
 | [녹음](recording.md)                 | 통화 녹음 설정                        |
-| [LiveKit Agents](livekit.md)         | LiveKit Agents 를 room 없이 ClawOps 번호로 실행 |
+| [LiveKit Agents](livekit.md)         | LiveKit Agents 를 room 없이 KAT 번호로 실행 |
 | [Tracing](tracing.md)                | OpenTelemetry 연동                    |
 | [아키텍처](architecture.md)          | 내부 구조, 보안 모델                  |
 | [배포](deployment.md)                | 무중단 배포, 인스턴스 수              |
@@ -25,7 +25,7 @@ WebSocket 역방향 연결 방식으로 ngrok 없이 로컬에서 바로 실행�
 
 ```
 ┌──────────────┐    Control WS     ┌──────────────┐
-│  ClawOpsAgent │◄─────────────────►│ ClawOps 서버  │
+│  KATAgent │◄─────────────────►│ KAT 서버  │
 │  (로컬 실행)  │    Media WS (콜별) │              │
 │              │◄─────────────────►│              │
 └──────┬───────┘                   └──────────────┘
@@ -55,7 +55,7 @@ WebSocket 역방향 연결 방식으로 ngrok 없이 로컬에서 바로 실행�
 
 ## 세션 타입
 
-`ClawOpsAgent`의 `session` 옵션으로 세션 타입을 지정합니다.
+`KATAgent`의 `session` 옵션으로 세션 타입을 지정합니다.
 
 > 각 제공자의 검증 상태와 지원 현황은 **[제공자 호환성](providers.md)** 문서를 반드시 확인하세요.
 
@@ -64,9 +64,9 @@ WebSocket 역방향 연결 방식으로 ngrok 없이 로컬에서 바로 실행�
 OpenAI Realtime API를 사용한 Speech-to-Speech 방식.
 
 ```typescript
-import { ClawOpsAgent, OpenAIRealtime } from '@koreaaitel/sdk/agent';
+import { KATAgent, OpenAIRealtime } from '@koreaaitel/sdk/agent';
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new OpenAIRealtime({
     systemPrompt: '친절한 상담원입니다.',
@@ -79,9 +79,9 @@ const agent = new ClawOpsAgent({
 Google Gemini Live API를 사용한 Speech-to-Speech 방식.
 
 ```typescript
-import { ClawOpsAgent, GeminiRealtime } from '@koreaaitel/sdk/agent';
+import { KATAgent, GeminiRealtime } from '@koreaaitel/sdk/agent';
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new GeminiRealtime({
     systemPrompt: '친절한 상담원입니다.',
@@ -97,7 +97,7 @@ const agent = new ClawOpsAgent({
 STT, LLM, TTS 제공자를 직접 조합합니다. 제공자를 자유롭게 교체할 수 있습니다.
 
 ```typescript
-import { ClawOpsAgent } from '@koreaaitel/sdk/agent';
+import { KATAgent } from '@koreaaitel/sdk/agent';
 import {
   PipelineSession,
   DeepgramSTT,
@@ -105,7 +105,7 @@ import {
   ElevenLabsTTS,
 } from '@koreaaitel/sdk/agent';
 
-const agent = new ClawOpsAgent({
+const agent = new KATAgent({
   from: '07012341234',
   session: new PipelineSession({
     systemPrompt: '친절한 상담원입니다.',

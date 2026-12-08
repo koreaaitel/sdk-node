@@ -22,25 +22,29 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - name: Install both SDK package names
+      - name: Install the packed SDK
         if: matrix.node-version == 22
         run: |
           packages="$(mktemp -d)"
           npm pack --ignore-scripts --pack-destination "$packages"
-          node verify/pack-koreaaitel.mjs "$packages"
           cd "$(mktemp -d)"
-          npm install --ignore-scripts "$packages"/teamlearners-clawops-*.tgz "$packages"/koreaaitel-sdk-*.tgz
+          npm install --ignore-scripts "$packages"/koreaaitel-sdk-*.tgz
           node -e '
-            for (const name of ["@teamlearners/clawops", "@koreaaitel/sdk"]) {
-              if (typeof require(name).ClawOps !== "function") throw Error(name);
-              for (const path of ["/agent", "/agent/livekit", "/solapi"]) require.resolve(name + path);
-            }
+            const name = "@koreaaitel/sdk";
+            if (typeof require(name).KAT !== "function") throw Error(name);
+            for (const path of ["/agent", "/agent/livekit", "/solapi"]) require.resolve(name + path);
           '
           node --input-type=module -e '
-            import { ClawOps as Legacy } from "@teamlearners/clawops";
-            import { ClawOps as Branded } from "@koreaaitel/sdk";
-            if (typeof Legacy !== "function" || typeof Branded !== "function") throw Error("SDK exports");
+            import { KAT } from "@koreaaitel/sdk";
+            import { KATAgent } from "@koreaaitel/sdk/agent";
+            if (typeof KAT !== "function" || typeof KATAgent !== "function") throw Error("SDK exports");
           '
+      # 옛 이름 @teamlearners/clawops 얇은 패키지를 빈 폴더에 설치해 0.x 코드가 그대로 도는지 본다:
+      # import ClawOps from '@teamlearners/clawops', { ClawOpsAgent } from '/agent', CJS require,
+      # /solapi·/agent/livekit, 새 패키지와 같은 객체인지, 옛 이름으로 타입이 붙는지
+      - name: Install the legacy @teamlearners/clawops package
+        if: matrix.node-version == 22
+        run: node verify/legacy-install.mjs
 
   livekit-runtime:
     runs-on: ubuntu-latest

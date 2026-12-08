@@ -2,7 +2,7 @@ import { MediaProfile, mediaContract, validateMediaFormat } from './media-profil
 /**
  * Media WebSocket for streaming audio to/from the telephony platform.
  *
- * ClawOps VoiceML Stream protocol:
+ * KAT VoiceML Stream protocol:
  * connected -> start -> media (G.711 ulaw 8kHz base64) -> mark -> stop
  */
 
@@ -93,7 +93,7 @@ export function warnIfPlaintext(url: string, log: Pick<Logger, 'warn'>): void {
   }
   if (parsed.protocol === 'ws:' && !LOOPBACK_HOSTS.has(parsed.hostname)) {
     log.warn(
-      'Media WS URL is plaintext (ws://%s); the call token travels unencrypted. ClawOps sends wss:// URLs — check what rewrote this one.',
+      'Media WS URL is plaintext (ws://%s); the call token travels unencrypted. KAT sends wss:// URLs — check what rewrote this one.',
       parsed.hostname,
     );
   }

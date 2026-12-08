@@ -1,5 +1,8 @@
 /**
- * OpenTelemetry semantic attribute constants for ClawOps agent tracing.
+ * OpenTelemetry semantic attribute constants for KAT agent tracing.
+ *
+ * 값은 0.x 와 같은 `clawops.*` 로 둔다. 이미 만든 대시보드·알림 조건이 이 이름으로 걸려 있어,
+ * 패키지 이름이 바뀌었다고 키를 바꾸면 조용히 0건이 된다.
  */
 
 // Call attributes

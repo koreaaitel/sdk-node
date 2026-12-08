@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { ClawOpsAgent, CallSession } from '../../src/agent/index.js';
+import { KATAgent, CallSession } from '../../src/agent/index.js';
 import { AgentError } from '../../src/error.js';
 import type { FunctionTool } from '../../src/agent/tool.js';
 import type { Session } from '../../src/agent/pipeline/base.js';
@@ -11,9 +11,9 @@ const mockSession: Session = {
   stop: async () => {},
 };
 
-describe('ClawOpsAgent', () => {
+describe('KATAgent', () => {
   it('initializes with required options', () => {
-    const agent = new ClawOpsAgent({
+    const agent = new KATAgent({
       apiKey: 'sk_test',
       accountId: 'AC123',
       from: '07012341234',
@@ -24,13 +24,13 @@ describe('ClawOpsAgent', () => {
 
   it('rejects malformed identifiers for numberless agents', () => {
     const base = { session: mockSession };
-    expect(() => new ClawOpsAgent({ ...base, sdkAgentId: '' })).toThrow(/sdkAgentId/);
-    expect(() => new ClawOpsAgent({ ...base, sdkAgentId: 'agent with spaces' })).toThrow(/sdkAgentId/);
-    expect(() => new ClawOpsAgent({ ...base, sdkAgentId: 'agent\n' })).toThrow(/sdkAgentId/);
+    expect(() => new KATAgent({ ...base, sdkAgentId: '' })).toThrow(/sdkAgentId/);
+    expect(() => new KATAgent({ ...base, sdkAgentId: 'agent with spaces' })).toThrow(/sdkAgentId/);
+    expect(() => new KATAgent({ ...base, sdkAgentId: 'agent\n' })).toThrow(/sdkAgentId/);
   });
 
   it('accepts rxGain and txGain', () => {
-    const agent = new ClawOpsAgent({
+    const agent = new KATAgent({
       apiKey: 'sk_test',
       accountId: 'AC123',
       from: '07012341234',
@@ -49,13 +49,13 @@ describe('ClawOpsAgent', () => {
       from: '07012341234',
       session: mockSession,
     };
-    expect(() => new ClawOpsAgent({ ...base, rxGain: -0.1 })).toThrow(/rxGain/);
-    expect(() => new ClawOpsAgent({ ...base, txGain: Infinity })).toThrow(/txGain/);
-    expect(() => new ClawOpsAgent({ ...base, rxGain: NaN })).toThrow(/rxGain/);
+    expect(() => new KATAgent({ ...base, rxGain: -0.1 })).toThrow(/rxGain/);
+    expect(() => new KATAgent({ ...base, txGain: Infinity })).toThrow(/txGain/);
+    expect(() => new KATAgent({ ...base, rxGain: NaN })).toThrow(/rxGain/);
   });
 
   it('registers tools via agent.tool() with object', () => {
-    const agent = new ClawOpsAgent({
+    const agent = new KATAgent({
       apiKey: 'sk_test',
       accountId: 'AC123',
       from: '07012341234',
@@ -72,7 +72,7 @@ describe('ClawOpsAgent', () => {
   });
 
   it('registers tools via agent.tool() with positional args (Python-style)', () => {
-    const agent = new ClawOpsAgent({
+    const agent = new KATAgent({
       apiKey: 'sk_test',
       accountId: 'AC123',
       from: '07012341234',
@@ -87,7 +87,7 @@ describe('ClawOpsAgent', () => {
   });
 
   it('registers event handlers via agent.on()', () => {
-    const agent = new ClawOpsAgent({
+    const agent = new KATAgent({
       apiKey: 'sk_test',
       accountId: 'AC123',
       from: '07012341234',
@@ -99,56 +99,56 @@ describe('ClawOpsAgent', () => {
   });
 
   it('reads credentials from environment variables', () => {
-    const origKey = process.env['CLAWOPS_API_KEY'];
-    const origAccount = process.env['CLAWOPS_ACCOUNT_ID'];
-    process.env['CLAWOPS_API_KEY'] = 'sk_env';
-    process.env['CLAWOPS_ACCOUNT_ID'] = 'AC_env';
+    const origKey = process.env['KAT_API_KEY'];
+    const origAccount = process.env['KAT_ACCOUNT_ID'];
+    process.env['KAT_API_KEY'] = 'sk_env';
+    process.env['KAT_ACCOUNT_ID'] = 'AC_env';
     try {
-      const agent = new ClawOpsAgent({
+      const agent = new KATAgent({
         from: '07012341234',
         session: mockSession,
       });
       expect(agent).toBeDefined();
     } finally {
-      if (origKey) process.env['CLAWOPS_API_KEY'] = origKey;
-      else delete process.env['CLAWOPS_API_KEY'];
-      if (origAccount) process.env['CLAWOPS_ACCOUNT_ID'] = origAccount;
-      else delete process.env['CLAWOPS_ACCOUNT_ID'];
+      if (origKey) process.env['KAT_API_KEY'] = origKey;
+      else delete process.env['KAT_API_KEY'];
+      if (origAccount) process.env['KAT_ACCOUNT_ID'] = origAccount;
+      else delete process.env['KAT_ACCOUNT_ID'];
     }
   });
 
   it('throws AgentError on connect when api_key missing', async () => {
-    const origKey = process.env['CLAWOPS_API_KEY'];
-    delete process.env['CLAWOPS_API_KEY'];
+    const origKey = process.env['KAT_API_KEY'];
+    delete process.env['KAT_API_KEY'];
     try {
-      const agent = new ClawOpsAgent({
+      const agent = new KATAgent({
         accountId: 'AC123',
         from: '07012341234',
         session: mockSession,
       });
       await expect(agent.connect()).rejects.toThrow(AgentError);
     } finally {
-      if (origKey) process.env['CLAWOPS_API_KEY'] = origKey;
+      if (origKey) process.env['KAT_API_KEY'] = origKey;
     }
   });
 
   it('throws AgentError on connect when account_id missing', async () => {
-    const origAccount = process.env['CLAWOPS_ACCOUNT_ID'];
-    delete process.env['CLAWOPS_ACCOUNT_ID'];
+    const origAccount = process.env['KAT_ACCOUNT_ID'];
+    delete process.env['KAT_ACCOUNT_ID'];
     try {
-      const agent = new ClawOpsAgent({
+      const agent = new KATAgent({
         apiKey: 'sk_test',
         from: '07012341234',
         session: mockSession,
       });
       await expect(agent.connect()).rejects.toThrow(AgentError);
     } finally {
-      if (origAccount) process.env['CLAWOPS_ACCOUNT_ID'] = origAccount;
+      if (origAccount) process.env['KAT_ACCOUNT_ID'] = origAccount;
     }
   });
 });
 
-describe('ClawOpsAgent — shared 010', () => {
+describe('KATAgent — shared 010', () => {
   const base = {
     apiKey: 'sk_test',
     accountId: 'AC123',
@@ -159,7 +159,7 @@ describe('ClawOpsAgent — shared 010', () => {
   const presentedFrom = '01055551234';
 
   it('keeps the configured From when a number-linked agent chooses shared 010', async () => {
-    const agent = new ClawOpsAgent({ ...base, from: '07012341234' });
+    const agent = new KATAgent({ ...base, from: '07012341234' });
     vi.spyOn(agent, 'connect').mockResolvedValue(undefined);
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(JSON.stringify({ callId: 'CA1', from: '07012341234', presentedFrom }), { status: 201 }),
@@ -178,7 +178,7 @@ describe('ClawOpsAgent — shared 010', () => {
   });
 
   it('automatically chooses shared 010 and reuses an early outbound-ready session', async () => {
-    const agent = new ClawOpsAgent({ ...base, sdkAgentId: 'outbound-agent' });
+    const agent = new KATAgent({ ...base, sdkAgentId: 'outbound-agent' });
     vi.spyOn(agent, 'connect').mockResolvedValue(undefined);
     const internal = agent as unknown as {
       _activeSessions: Map<string, CallSession>;
@@ -206,7 +206,7 @@ describe('ClawOpsAgent — shared 010', () => {
   });
 });
 
-describe('ClawOpsAgent machineDetection', () => {
+describe('KATAgent machineDetection', () => {
   const base = {
     apiKey: 'sk_test',
     accountId: 'AC123',
@@ -216,15 +216,15 @@ describe('ClawOpsAgent machineDetection', () => {
     prewarmEnabled: false,
   };
 
-  const asField = (agent: ClawOpsAgent) =>
+  const asField = (agent: KATAgent) =>
     (agent as unknown as { _machineDetection?: 'Enable' | 'Hangup' })._machineDetection;
 
   it('stores instance-level machineDetection default', () => {
-    expect(asField(new ClawOpsAgent({ ...base, machineDetection: 'Hangup' }))).toBe('Hangup');
+    expect(asField(new KATAgent({ ...base, machineDetection: 'Hangup' }))).toBe('Hangup');
   });
 
   it('defaults machineDetection to undefined', () => {
-    expect(asField(new ClawOpsAgent({ ...base }))).toBeUndefined();
+    expect(asField(new KATAgent({ ...base }))).toBeUndefined();
   });
 
   const mockOriginate = () =>
@@ -238,12 +238,12 @@ describe('ClawOpsAgent machineDetection', () => {
     return JSON.parse(init.body as string);
   };
 
-  const stubConnect = (agent: ClawOpsAgent) => {
+  const stubConnect = (agent: KATAgent) => {
     (agent as unknown as { connect: () => Promise<void> }).connect = async () => {};
   };
 
   it('omits MachineDetection in body when unset', async () => {
-    const agent = new ClawOpsAgent({ ...base });
+    const agent = new KATAgent({ ...base });
     stubConnect(agent);
     const fetchMock = mockOriginate();
     vi.stubGlobal('fetch', fetchMock);
@@ -256,7 +256,7 @@ describe('ClawOpsAgent machineDetection', () => {
   });
 
   it('applies instance default to originate body', async () => {
-    const agent = new ClawOpsAgent({ ...base, machineDetection: 'Hangup' });
+    const agent = new KATAgent({ ...base, machineDetection: 'Hangup' });
     stubConnect(agent);
     const fetchMock = mockOriginate();
     vi.stubGlobal('fetch', fetchMock);
@@ -269,7 +269,7 @@ describe('ClawOpsAgent machineDetection', () => {
   });
 
   it('call arg overrides instance default (호출 인자 > default)', async () => {
-    const agent = new ClawOpsAgent({ ...base, machineDetection: 'Hangup' });
+    const agent = new KATAgent({ ...base, machineDetection: 'Hangup' });
     stubConnect(agent);
     const fetchMock = mockOriginate();
     vi.stubGlobal('fetch', fetchMock);
@@ -285,7 +285,7 @@ describe('ClawOpsAgent machineDetection', () => {
 // ── 종료 상태 통보 (call.ended 의 status 반영) ──────────────────────────────
 // 배경: 서버는 call.ended 에 종료 사유를 status 로 싣지만 예전 _handleEnded 는 이 값을
 // 버려서, 상대가 받지 않은 통화(no-answer)가 성사된 통화와 구분되지 않았다.
-describe('ClawOpsAgent — 종료 상태 통보', () => {
+describe('KATAgent — 종료 상태 통보', () => {
   const base = {
     apiKey: 'sk_test',
     accountId: 'AC123',
@@ -293,7 +293,7 @@ describe('ClawOpsAgent — 종료 상태 통보', () => {
     session: mockSession,
   };
 
-  function registerOutbound(agent: ClawOpsAgent, callId: string): CallSession {
+  function registerOutbound(agent: KATAgent, callId: string): CallSession {
     const call = new CallSession({
       callId,
       fromNumber: '07012341234',
@@ -307,13 +307,13 @@ describe('ClawOpsAgent — 종료 상태 통보', () => {
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const handleEnded = (agent: ClawOpsAgent, event: Record<string, unknown>) =>
+  const handleEnded = (agent: KATAgent, event: Record<string, unknown>) =>
     (agent as any)._handleEnded(event);
 
   it.each(['no-answer', 'busy', 'rejected', 'canceled', 'failed'])(
     '미연결 종료(%s)는 endedStatus 에 사유를 남기고 call_failed 를 발화한다',
     async (status) => {
-      const agent = new ClawOpsAgent(base);
+      const agent = new KATAgent(base);
       const call = registerOutbound(agent, `CT-${status}`);
       const seen: string[] = [];
       call.on('call_failed', async (_c, reason) => {
@@ -330,7 +330,7 @@ describe('ClawOpsAgent — 종료 상태 통보', () => {
   );
 
   it('성사된 통화에서는 call_failed 가 발화되지 않는다', async () => {
-    const agent = new ClawOpsAgent(base);
+    const agent = new KATAgent(base);
     const call = registerOutbound(agent, 'CT-ok');
     const seen: string[] = [];
     call.on('call_failed', async (_c, reason) => {
@@ -345,7 +345,7 @@ describe('ClawOpsAgent — 종료 상태 통보', () => {
   });
 
   it('status 없는 구버전 이벤트는 completed 로 간주한다 (하위호환)', async () => {
-    const agent = new ClawOpsAgent(base);
+    const agent = new KATAgent(base);
     const call = registerOutbound(agent, 'CT-legacy');
 
     handleEnded(agent, { callId: 'CT-legacy' });
@@ -355,7 +355,7 @@ describe('ClawOpsAgent — 종료 상태 통보', () => {
   });
 
   it('미디어 정리의 인자 없는 _markEnded() 가 서버 종료 사유를 덮어쓰지 않는다', () => {
-    const agent = new ClawOpsAgent(base);
+    const agent = new KATAgent(base);
     const call = registerOutbound(agent, 'CT-keep');
 
     handleEnded(agent, { callId: 'CT-keep', status: 'no-answer' });
