@@ -3,6 +3,7 @@
 KAT — [한국AI통신](https://koreaaitel.com)(Korea AI Telecom) API 의 공식 Node.js/TypeScript 라이브러리입니다.
 한국AI통신은 AI 에이전트를 위한 통화 인프라를 만드는 기간통신사업자입니다.
 문서는 [docs.koreaaitel.com](https://docs.koreaaitel.com) 에 있습니다.
+코드 없이 Claude·Copilot·Cursor 같은 AI 에이전트에서 바로 쓰려면 [호스팅 MCP 서버](https://github.com/koreaaitel/mcp)를 연결하세요.
 
 [![npm version](https://img.shields.io/npm/v/@koreaaitel/sdk.svg)](https://www.npmjs.com/package/@koreaaitel/sdk)
 [![Node.js 18+](https://img.shields.io/node/v/@koreaaitel/sdk.svg)](https://www.npmjs.com/package/@koreaaitel/sdk)
