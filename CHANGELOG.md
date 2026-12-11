@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### 추가
+
+- **번호 착신을 WebSocket 으로 바로 받기(`routingType: 'stream'`).** `numbers.create()`·`numbers.update()` 에 `streamUrl`(`wss://` 만)·`streamAuthToken` 을 받습니다. 걸려 온 전화가 웹훅·VoiceML 없이 그 WebSocket 에 Stream 프로토콜로 연결되고, 토큰은 연결 요청의 `Authorization: Bearer` 로 실립니다. 번호 응답에 `streamUrl`·`streamAuthTokenHint`(토큰 끝 4자리)가 추가됐고 `ROUTING_TYPES`·`RoutingType` 에 `'stream'` 이 들어갔습니다.
+
 ## 1.0.0 (2026-12-07)
 
 패키지 이름을 `@koreaaitel/sdk` 로, 공개 이름을 KAT(한국AI통신, koreaaitel.com)로 정리한 메이저 릴리스입니다. **0.x 코드는 설치 명령·import·클래스 이름·환경변수를 하나도 바꾸지 않아도 그대로 동작합니다.** 새 프로젝트에는 새 이름을 권장합니다. 서버 API·URL·응답 JSON 은 바뀌지 않았습니다.

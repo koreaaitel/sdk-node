@@ -70,6 +70,31 @@ describe('Numbers resource', () => {
       });
     });
 
+    it('sends POST with stream url and auth token', async () => {
+      const fetchFn = mockResponse({
+        ...sampleNumber,
+        webhookUrl: null,
+        routingType: 'stream',
+        streamUrl: 'wss://agent.example.com/stream',
+        streamAuthTokenHint: '1c3f',
+      });
+      const client = createClient(fetchFn);
+
+      const result = await client.numbers.create({
+        streamUrl: 'wss://agent.example.com/stream',
+        streamAuthToken: 'sk_agent_3f9a1c3f',
+      });
+
+      const [, init] = fetchFn.mock.calls[0];
+      expect(JSON.parse(init!.body as string)).toEqual({
+        streamUrl: 'wss://agent.example.com/stream',
+        streamAuthToken: 'sk_agent_3f9a1c3f',
+      });
+      expect(result.routingType).toBe('stream');
+      expect(result.streamUrl).toBe('wss://agent.example.com/stream');
+      expect(result.streamAuthTokenHint).toBe('1c3f');
+    });
+
     it('sends POST with sip target', async () => {
       const fetchFn = mockResponse({ ...sampleNumber, routingType: 'sip', sipEndpointId: 'ep_1' });
       const client = createClient(fetchFn);
@@ -266,6 +291,38 @@ describe('Numbers resource', () => {
         routingType: 'forward',
         forwardTo: '07012340002',
       });
+    });
+
+    it('routes a number to a WebSocket stream and clears the token', async () => {
+      const fetchFn = vi.fn<typeof fetch>().mockImplementation(async () =>
+        new Response(
+          JSON.stringify({
+            number: '07012340001',
+            routingType: 'stream',
+            streamUrl: 'wss://agent.example.com/stream',
+            streamAuthTokenHint: null,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+      const client = createClient(fetchFn);
+
+      const result = await client.numbers.update('07012340001', {
+        routingType: 'stream',
+        streamUrl: 'wss://agent.example.com/stream',
+        streamAuthToken: 'sk_agent_3f9a1c3f',
+      });
+      expect(JSON.parse(fetchFn.mock.calls[0][1]!.body as string)).toEqual({
+        routingType: 'stream',
+        streamUrl: 'wss://agent.example.com/stream',
+        streamAuthToken: 'sk_agent_3f9a1c3f',
+      });
+      expect(result.routingType).toBe('stream');
+      expect(result.streamUrl).toBe('wss://agent.example.com/stream');
+
+      // 빈 문자열 = 토큰 지움(서버 스펙). null 은 다른 nullable 칸처럼 보내지 않는다.
+      await client.numbers.update('07012340001', { streamAuthToken: '' });
+      expect(JSON.parse(fetchFn.mock.calls[1][1]!.body as string)).toEqual({ streamAuthToken: '' });
     });
 
     it('sends status callback and dictionary settings', async () => {

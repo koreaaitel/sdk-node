@@ -11,6 +11,7 @@ import type { SmsSenderRegistration } from './sender-number.js';
  * - `forward`   : forwardTo(같은 계정 보유 번호)로 내부 착신전환.
  * - `sip`       : sipEndpointId 의 라우트로 외부 PBX 다이얼.
  * - `softphone` : sipCredentialId 의 등록 단말로 착신.
+ * - `stream`    : streamUrl 의 WebSocket 에 바로 연결(웹훅·VoiceML 불필요, Stream 프로토콜).
  */
 export const ROUTING_TYPES = [
   'webhook',
@@ -19,6 +20,7 @@ export const ROUTING_TYPES = [
   'forward',
   'agent',
   'callflow',
+  'stream',
 ] as const;
 
 export type RoutingType = (typeof ROUTING_TYPES)[number];
@@ -37,6 +39,9 @@ export const PhoneNumberSchema = z
     forwardTo: z.string().nullable().optional(),
     sipEndpointId: z.string().nullable().optional(),
     sipCredentialId: z.string().nullable().optional(),
+    streamUrl: z.string().nullable().optional(),
+    /** stream 연결 토큰의 끝 4자리. 토큰 원문은 응답에 실리지 않는다. */
+    streamAuthTokenHint: z.string().nullable().optional(),
     webhookUrl: z.string().nullable().optional(),
     webhookMethod: z.string().nullable().optional(),
     webhookHeaders: z.record(z.string()).nullable().optional(),
