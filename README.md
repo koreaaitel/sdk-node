@@ -381,6 +381,15 @@ const sipNumber = await client.numbers.create({
 });
 console.log(sipNumber.routingType, sipNumber.sipEndpointId); // sip cmx…
 
+// 웹훅 없이 WebSocket 으로 받기 — 음성 에이전트가 wss:// 로 열려 있으면 주소만 주면 된다.
+// 걸려 온 전화는 그 WebSocket 에 Stream 프로토콜(G.711 μ-law 양방향)로 바로 연결되고,
+// streamAuthToken 은 연결 요청의 `Authorization: Bearer <토큰>` 으로 실린다.
+const streamNumber = await client.numbers.create({
+  streamUrl: 'wss://agent.example.com/stream',
+  streamAuthToken: process.env.AGENT_STREAM_TOKEN,
+});
+console.log(streamNumber.routingType, streamNumber.streamAuthTokenHint); // stream 9a1c (토큰은 끝 4자리만)
+
 // 아무것도 주지 않고 발급하면 webhookUrl 이 비어 있어 걸려온 전화가 거절된다. 착신 라우팅을 지정한다.
 
 // 매니지드 에이전트가 받도록
@@ -412,6 +421,12 @@ const creds = await client.sipCredentials.list({ status: 'active' });
 await client.numbers.update('07012340001', {
   routingType: 'softphone',
   sipCredentialId: creds[0].id,
+});
+
+// 이미 가진 번호를 WebSocket 으로 (토큰을 지우려면 streamAuthToken: '')
+await client.numbers.update('07012340001', {
+  routingType: 'stream',
+  streamUrl: 'wss://agent.example.com/stream',
 });
 
 // 외부 PBX 로 (sip_trunk 부가서비스 + 활성 라우트 1개 이상 필요)

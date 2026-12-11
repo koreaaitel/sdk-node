@@ -16,6 +16,17 @@ export interface NumberCreateParams {
    * 엔드포인트가 있으면 재사용) 번호를 연결한다. webhookUrl·webhookHeaders 와 함께 줄 수 없다.
    */
   sip?: NumberCreateSipTarget;
+  /**
+   * 발급과 함께 받는 방식을 `stream` 으로 둘 WebSocket 주소(`wss://` 만). 주면 이 번호로 걸려 온 전화가
+   * 웹훅·VoiceML 없이 그 WebSocket 에 Stream 프로토콜로 바로 연결된다.
+   * webhookUrl·webhookHeaders·sip 와 함께 줄 수 없다.
+   */
+  streamUrl?: string;
+  /**
+   * stream 연결 업그레이드 요청에 `Authorization: Bearer <토큰>` 으로 실을 토큰. `streamUrl` 과 함께만 줄 수 있다.
+   * 영문·숫자·`-._~+/`(끝에 `=` 허용)만 받으며, 응답에는 끝 4자리(`streamAuthTokenHint`)만 돌아온다.
+   */
+  streamAuthToken?: string;
   /** 직접 고른 070 번호(`numbers.available()` 결과). 없으면 자동 배정. 그사이 다른 계정이 가져가면 409 NUMBER_UNAVAILABLE. */
   number?: string;
 }
@@ -51,6 +62,13 @@ export interface NumberUpdateParams {
   sipEndpointId?: string | null;
   /** routingType='softphone' 일 때 필수. 등록 단말의 SIP credential id. */
   sipCredentialId?: string | null;
+  /**
+   * routingType='stream' 일 때 연결할 WebSocket 주소(`wss://` 만). 이미 저장돼 있으면 routingType 만 바꿔도 된다.
+   * 빈 문자열 = 지움(routingType='stream' 인 번호에서는 지울 수 없음).
+   */
+  streamUrl?: string | null;
+  /** stream 연결 요청에 `Authorization: Bearer` 로 실을 토큰. 빈 문자열 = 지움. */
+  streamAuthToken?: string | null;
   /** 수신 전화 처리용 Webhook URL. */
   webhookUrl?: string;
   /** Webhook 호출 HTTP 메서드. */

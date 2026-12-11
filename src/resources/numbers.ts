@@ -22,7 +22,8 @@ export class Numbers extends APIResource {
    *
    * 웹훅으로 받으려면 `webhookUrl` 을, SIP 로 받으려면 `sip` 을 줍니다. `sip` 을 주면 요청 한 번으로 SIP
    * 엔드포인트·라우트를 만들고(같은 주소의 엔드포인트가 있으면 재사용) 번호를 연결합니다.
-   * 둘 다 주지 않으면 `routingType: "webhook"` 이고 `webhookUrl` 이 비어 있어, 이어서 `update()` 로 착신 라우팅을 지정하세요.
+   * 웹훅 서버 없이 WebSocket 으로 바로 받으려면 `streamUrl`(`wss://`)을 줍니다(`routingType: "stream"`).
+   * 셋 다 주지 않으면 `routingType: "webhook"` 이고 `webhookUrl` 이 비어 있어, 이어서 `update()` 로 착신 라우팅을 지정하세요.
    *
    * 회선 수 한도 안이면 문자 발신번호로도 자동 등록되며, 결과는 `smsSender` 에 실립니다.
    * `smsSender.registered` 가 `false` 여도 발급은 성공입니다 — 그 번호로 문자를 보내려면
@@ -39,6 +40,8 @@ export class Numbers extends APIResource {
       statusCallback: params.statusCallback,
       statusCallbackEvents: params.statusCallbackEvents,
       sip: params.sip ? stripNotGiven({ ...params.sip }) : undefined,
+      streamUrl: params.streamUrl,
+      streamAuthToken: params.streamAuthToken,
       number: params.number,
     });
     return this._client._post(`${this._basePath}/numbers`, {
@@ -78,7 +81,7 @@ export class Numbers extends APIResource {
   }
 
   /**
-   * 번호 설정을 수정합니다. 착신 라우팅(webhook/agent/callflow/forward/sip/softphone)과
+   * 번호 설정을 수정합니다. 착신 라우팅(webhook/agent/callflow/forward/sip/softphone/stream)과
    * webhook, 상태 통지, 받아쓰기 사전을 변경할 수 있습니다. 보낸 필드만 반영되고 생략한
    * 필드는 유지됩니다.
    *
@@ -98,6 +101,8 @@ export class Numbers extends APIResource {
       forwardTo: params.forwardTo,
       sipEndpointId: params.sipEndpointId,
       sipCredentialId: params.sipCredentialId,
+      streamUrl: params.streamUrl,
+      streamAuthToken: params.streamAuthToken,
       webhookUrl: params.webhookUrl,
       webhookMethod: params.webhookMethod,
       webhookHeaders: params.webhookHeaders,
