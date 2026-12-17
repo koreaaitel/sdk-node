@@ -1,3 +1,4 @@
+import { Conferences, Queues } from './voice.js';
 import type { APIClient } from '../base-client.js';
 import { AssignmentLinks } from './assignment-links.js';
 import { BlockedRecipients } from './blocked-recipients.js';
@@ -16,6 +17,14 @@ export class AccountContext {
   constructor(client: APIClient, accountId: string) {
     this._client = client;
     this._accountId = accountId;
+  }
+
+  get queues(): Queues {
+    return new Queues(this._client, this._accountId);
+  }
+
+  get conferences(): Conferences {
+    return new Conferences(this._client, this._accountId);
   }
 
   get calls(): Calls {

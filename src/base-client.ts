@@ -253,6 +253,7 @@ export class APIClient {
       castTo: z.ZodType<T>;
       extraHeaders?: Record<string, string>;
       extraQuery?: Record<string, unknown>;
+      maxRetries?: number;
       timeout?: number;
     },
   ): Promise<T> {
@@ -267,6 +268,7 @@ export class APIClient {
       castTo: z.ZodType<T>;
       extraHeaders?: Record<string, string>;
       extraQuery?: Record<string, unknown>;
+      maxRetries?: number;
       timeout?: number;
     },
   ): Promise<T> {
@@ -297,6 +299,7 @@ export class APIClient {
       castTo: z.ZodType<T>;
       extraHeaders?: Record<string, string>;
       extraQuery?: Record<string, unknown>;
+      maxRetries?: number;
       timeout?: number;
     },
   ): Promise<T> {

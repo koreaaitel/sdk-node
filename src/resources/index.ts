@@ -10,3 +10,5 @@ export { BlockedRecipients } from './blocked-recipients.js';
 export { SenderNumbers } from './sender-numbers.js';
 export { Kakao, KakaoChannels, KakaoTemplates } from './kakao.js';
 export { AccountContext } from './accounts.js';
+
+export * from './voice.js';

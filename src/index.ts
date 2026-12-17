@@ -121,3 +121,5 @@ export type {
   KakaoBrandTemplateListParams,
   KakaoTokenRequestParams,
 } from './types/index.js';
+
+export * from './resources/voice.js';
