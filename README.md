@@ -1,5 +1,7 @@
 # KAT (한국AI통신) Node.js SDK
 
+[Verify 개발 프리뷰 예제](examples/verify-session.mjs)에서 번호 인증 세션 발급과 웹훅 서명 검증을 확인하세요. 서버 활성화가 필요한 출시 전 기능입니다.
+
 KAT — [한국AI통신](https://koreaaitel.com)(Korea AI Telecom) API 의 공식 Node.js/TypeScript 라이브러리입니다.
 한국AI통신은 AI 에이전트를 위한 통화 인프라를 만드는 기간통신사업자입니다.
 문서는 [docs.koreaaitel.com](https://docs.koreaaitel.com) 에 있습니다.
