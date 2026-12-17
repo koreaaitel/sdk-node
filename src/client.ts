@@ -1,3 +1,4 @@
+import { Conferences, Queues } from './resources/voice.js';
 import { APIClient, type APIClientOptions } from './base-client.js';
 import { DEFAULT_BASE_URL } from './constants.js';
 import { KATError } from './error.js';
@@ -51,6 +52,14 @@ export class KAT extends APIClient {
     });
 
     this._defaultAccountId = accountId;
+  }
+
+  get queues(): Queues {
+    return new Queues(this, this._defaultAccountId);
+  }
+
+  get conferences(): Conferences {
+    return new Conferences(this, this._defaultAccountId);
   }
 
   get calls(): Calls {

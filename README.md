@@ -1057,3 +1057,5 @@ const client = new KAT({
 ## 라이선스
 
 Apache-2.0
+
+[통화 대기열과 3자 통화 예제](docs/voice-queue.md)
