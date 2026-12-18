@@ -1,3 +1,4 @@
+import { Verify } from './resources/verify.js';
 import { Conferences, Queues } from './resources/voice.js';
 import { APIClient, type APIClientOptions } from './base-client.js';
 import { DEFAULT_BASE_URL } from './constants.js';
@@ -84,6 +85,10 @@ export class KAT extends APIClient {
 
   get recordings(): Recordings {
     return new Recordings(this, this._defaultAccountId);
+  }
+
+  get verify(): Verify {
+    return new Verify(this, this._defaultAccountId);
   }
 
   get webhookLogs(): WebhookLogs {
