@@ -28,6 +28,7 @@ export type {
   GPTLiveOptions,
   GPTLiveModel,
   GPTLiveVoice,
+  GPTLiveSpeechEagerness,
   GPTLiveTelemetry,
   BackendTokens,
   GPTLiveDelegationMode,

@@ -43,23 +43,43 @@ import {
 } from '../builtin-tool-schemas.js';
 
 /** GPT-Live 모델 이름. 목록 밖 값도 그대로 보낸다. */
-export type GPTLiveModel = 'gpt-live-1.1' | 'gpt-live-1' | (string & {});
-/** GPT-Live 음성. `noeul` 이 한국어 음성이다. 없는 이름은 OpenAI 가 `forbidden` 으로 거절한다. */
+export type GPTLiveModel = 'gpt-live-1.2' | 'gpt-live-1.1' | 'gpt-live-1' | (string & {});
+/**
+ * GPT-Live 음성. 한국어 음성은 `noeul`(여성)과 `sandeul`(남성, 1.2 에서 추가)이다.
+ * 없는 이름은 OpenAI 가 `forbidden` 으로 거절한다.
+ */
 export type GPTLiveVoice =
   | 'noeul'
+  | 'sandeul'
   | 'marin'
   | 'cedar'
   | 'beacon'
   | 'cinder'
   | 'stone'
   | 'vesper'
+  | 'yaz'
+  | 'orkun'
+  | 'bailin'
+  | 'tanyang'
+  | 'senda'
+  | 'lino'
+  | 'yomna'
+  | 'nader'
+  | 'aabha'
   | (string & {});
+
+/**
+ * 모델이 얼마나 서둘러 말을 시작하나. 생략하면 보내지 않고 OpenAI 기본값(`medium`)을 쓴다.
+ * 세션 시작 때만 정할 수 있다(`session.update` 로는 못 바꾼다).
+ */
+export type GPTLiveSpeechEagerness = 'low' | 'medium' | 'high';
+const SPEECH_EAGERNESS: ReadonlySet<string> = new Set(['low', 'medium', 'high']);
 
 /** 위임된 일을 누가 맡나. `responses`: OpenAI 백엔드 모델이 도구를 부른다. `client`: 앱이 받는다. */
 export type GPTLiveDelegationMode = 'responses' | 'client';
 
 export const GPT_LIVE_DEFAULT_URL = 'wss://api.openai.com/v1/live/sessions';
-export const GPT_LIVE_DEFAULT_MODEL = 'gpt-live-1.1';
+export const GPT_LIVE_DEFAULT_MODEL = 'gpt-live-1.2';
 export const GPT_LIVE_DEFAULT_VOICE = 'noeul';
 export const GPT_LIVE_DEFAULT_BACKEND_MODEL = 'gpt-5.6-luna';
 
@@ -335,10 +355,15 @@ export interface GPTLiveOptions {
   apiKey?: string;
   /** 음성 모델의 지침(말투·역할·첫 인사). 시작 뒤 바꿀 수 없다. */
   systemPrompt?: string;
-  /** `gpt-live-1.1`(기본) 또는 `gpt-live-1`. */
+  /** `gpt-live-1.2`(기본), `gpt-live-1.1` 또는 `gpt-live-1`. */
   model?: GPTLiveModel;
-  /** 음성. 기본 `noeul`(한국어). 시작 뒤 바꿀 수 없다. */
+  /** 음성. 기본 `noeul`(한국어 여성). `sandeul` 은 한국어 남성(1.2). 시작 뒤 바꿀 수 없다. */
   voice?: GPTLiveVoice;
+  /**
+   * 말을 시작하는 적극성 `low`·`medium`·`high`. 생략하면 보내지 않고 OpenAI 기본값(`medium`)을 쓴다.
+   * 시작 뒤 바꿀 수 없다(재연결 때도 같은 값을 싣는다).
+   */
+  speechEagerness?: GPTLiveSpeechEagerness;
   /** 위임된 일과 도구 호출을 맡는 Responses 모델. 기본 `gpt-5.6-luna`. */
   backendModel?: string;
   /** 백엔드 모델 지침. 생략하면 systemPrompt 를 업무 지침으로 두른 기본 지침. */
@@ -390,6 +415,7 @@ export class GPTLive implements Session {
   private readonly _systemPrompt: string;
   private readonly _model: string;
   private readonly _voice: string;
+  private readonly _speechEagerness: GPTLiveSpeechEagerness | undefined;
   private readonly _backendModel: string;
   private readonly _backendInstructions: string | undefined;
   private readonly _backendReasoningEffort: string | null;
@@ -441,6 +467,11 @@ export class GPTLive implements Session {
   private _delegationAbort = new AbortController();
 
   constructor(options: GPTLiveOptions = {}) {
+    if (options.speechEagerness !== undefined && !SPEECH_EAGERNESS.has(options.speechEagerness)) {
+      throw new Error(
+        `speechEagerness must be 'low', 'medium' or 'high', got ${JSON.stringify(options.speechEagerness)}`,
+      );
+    }
     const delegation = options.delegation ?? 'responses';
     if (delegation !== 'responses' && delegation !== 'client') {
       throw new Error(`delegation must be 'responses' or 'client', got ${JSON.stringify(delegation)}`);
@@ -458,6 +489,7 @@ export class GPTLive implements Session {
     this._systemPrompt = options.systemPrompt ?? '';
     this._model = options.model ?? GPT_LIVE_DEFAULT_MODEL;
     this._voice = options.voice ?? GPT_LIVE_DEFAULT_VOICE;
+    this._speechEagerness = options.speechEagerness;
     this._backendModel = options.backendModel ?? GPT_LIVE_DEFAULT_BACKEND_MODEL;
     this._backendInstructions = options.backendInstructions;
     this._backendReasoningEffort =
@@ -606,6 +638,7 @@ export class GPTLive implements Session {
           ? { type: 'client' }
           : { type: 'responses', responses: this._responsesConfig(schemas) },
     };
+    if (this._speechEagerness !== undefined) session['speech_eagerness'] = this._speechEagerness;
     if (items.length > 0) session['input'] = items;
     return { type: 'session.start', event_id: eventId('session_start'), session };
   }
