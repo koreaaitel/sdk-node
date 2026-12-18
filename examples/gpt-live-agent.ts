@@ -33,7 +33,7 @@ const agent = new KATAgent({
   from,
   session: new GPTLive({
     systemPrompt: SYSTEM_PROMPT,
-    model: 'gpt-live-1.1', // 기본값
+    model: 'gpt-live-1.2', // 기본값
     voice: 'noeul', // 한국어 음성(기본값)
     backendModel: 'gpt-5.6-luna', // 도구를 부르는 백엔드 모델(기본값)
   }),

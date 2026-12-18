@@ -150,7 +150,7 @@ describe('GPTLive', () => {
   const make = (opts: Record<string, unknown> = {}): GPTLive =>
     new GPTLive({ apiKey: 'sk-test', url: server.url, ...opts });
 
-  it('session.start 모양: pcmu 8k·noeul·1.1·responses 위임·인사 지시·위임 정책', async () => {
+  it('session.start 모양: pcmu 8k·noeul·1.2·responses 위임·인사 지시·위임 정책', async () => {
     const reg = new ToolRegistry();
     reg.register(tool('check_reservation', '예약을 조회한다.', () => 'ok'));
     const s = make({ systemPrompt: '치과 상담원입니다.' });
@@ -160,7 +160,8 @@ describe('GPTLive', () => {
     try {
       const start = server.sent('session.start')[0]!['session'];
       expect(server.auth[0]).toBe('Bearer sk-test');
-      expect(start.model).toBe('gpt-live-1.1');
+      expect(start.model).toBe('gpt-live-1.2');
+      expect(start).not.toHaveProperty('speech_eagerness');
       expect(start.audio).toEqual({ format: { type: 'audio/pcmu', rate: 8000 }, output: { voice: 'noeul' } });
       expect(start.delegation.type).toBe('responses');
       const resp = start.delegation.responses;
@@ -198,6 +199,25 @@ describe('GPTLive', () => {
     } finally {
       await s.stop();
     }
+  });
+
+  it('speechEagerness 는 모든 session.start(재연결 포함)에 싣는다', async () => {
+    const s = make({ speechEagerness: 'high' });
+    await s.prewarm();
+    const call = new FakeCall();
+    await s.attach(call as unknown as CallSession);
+    try {
+      expect(server.sent('session.start')[0]!['session'].speech_eagerness).toBe('high');
+      server.connections[0]!.close();
+      await until(() => server.received.length === 2 && server.sent('session.start', 1).length === 1);
+      expect(server.sent('session.start', 1)[0]!['session'].speech_eagerness).toBe('high');
+    } finally {
+      await s.stop();
+    }
+  });
+
+  it('speechEagerness 는 low·medium·high 만 받는다', () => {
+    expect(() => new GPTLive({ apiKey: 'sk-test', speechEagerness: 'eager' as never })).toThrow(/speechEagerness/);
   });
 
   it('시작 전 오류(forbidden 음성)는 prewarm 을 바로 실패시킨다', async () => {
