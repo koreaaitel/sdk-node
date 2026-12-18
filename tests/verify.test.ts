@@ -65,7 +65,8 @@ it('uses scoped v2 routes and never sends identity headers during creation', asy
   await verify.cancelSession(id, owner);
   await verify.listBindings(owner, db);
   await verify.getBinding(db, owner);
-  await verify.createBindingChallenge(db, owner);
+  expect(() => verify.createBindingChallenge(db, owner, 'bad key')).toThrow();
+  await verify.createBindingChallenge(db, owner, 'action-1');
   await verify.verifyBinding(db, owner, proof);
   await verify.revokeBinding(db, owner);
   const calls = fetch.mock.calls;
@@ -88,6 +89,7 @@ it('uses scoped v2 routes and never sends identity headers during creation', asy
       'X-Verify-User-Id': 'user-1',
       Authorization: 'Bearer test',
     });
+  expect(JSON.parse(String(calls[6][1]!.body))).toEqual({ idempotencyKey: 'action-1' });
   expect(JSON.parse(String(calls[7][1]!.body))).toEqual({ challenge, signature: proof.signature });
 });
 

@@ -159,11 +159,16 @@ export class Verify extends APIResource {
     });
   }
 
-  createBindingChallenge(id: string, owner: VerifyScope): Promise<BindingChallenge> {
+  createBindingChallenge(
+    id: string,
+    owner: VerifyScope,
+    idempotencyKey?: string,
+  ): Promise<BindingChallenge> {
     return this._client._post('/v2/device-bindings/' + db.parse(id) + '/challenges', {
       extraHeaders: headers(owner),
       maxRetries: 0,
-      body: {},
+      body:
+        idempotencyKey === undefined ? {} : { idempotencyKey: identifier.parse(idempotencyKey) },
       castTo: challenge.refine((c) => c.deviceBindingId === id),
     });
   }
