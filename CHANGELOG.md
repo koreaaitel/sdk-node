@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.4.0 (2026-12-19)
 
 - `GPTLive` 기본 모델이 `gpt-live-1.2` 가 됐습니다. `gpt-live-1.1`·`gpt-live-1` 도 `model` 로 그대로 쓸 수 있습니다.
 - `new GPTLive({ speechEagerness })` 로 모델이 말을 시작하는 적극성(`'low'`·`'medium'`·`'high'`)을 정합니다. 생략하면 보내지 않고 OpenAI 기본값(`medium`)을 씁니다. 세션 시작 때만 정할 수 있고, 재연결 때도 같은 값을 싣습니다.
