@@ -114,3 +114,53 @@ it('does not automatically replay one-time requests', async () => {
   await expect(verify.verifyBinding(db, owner, proof)).rejects.toThrow();
   expect(fetch).toHaveBeenCalledTimes(2);
 });
+
+const rid = 'CR_' + 'd'.repeat(32);
+const reg = { ...owner, deviceBindingId: db, sharedNumber: '07000000000' };
+const result = (status: string) => ({ registrationId: rid, status });
+it('scopes shared registration management to one app and user', async () => {
+  const { fetch, verify } = setup(...['active', 'stopped', 'suspended', 'revoked'].map(result));
+  await verify.createCallerRegistration(reg);
+  expect((await verify.getCallerRegistration(rid, owner)).status).toBe('stopped');
+  await verify.suspendCallerRegistration(rid, owner);
+  await verify.revokeCallerRegistration(rid, owner);
+  const path = '/v2/caller-registrations';
+  expect(fetch.mock.calls.map(([url, o]) => [o!.method, new URL(String(url)).pathname])).toEqual([
+    ['POST', path],
+    ['GET', path + '/' + rid],
+    ['POST', path + '/' + rid + '/suspend'],
+    ['DELETE', path + '/' + rid],
+  ]);
+  for (const [, o] of fetch.mock.calls)
+    expect(o!.headers).toMatchObject({
+      'X-Verify-App-Id': owner.appId,
+      'X-Verify-User-Id': owner.externalUserId,
+    });
+  expect(JSON.parse(String(fetch.mock.calls[0][1]!.body))).toEqual({
+    deviceBindingId: db,
+    sharedNumber: reg.sharedNumber,
+  });
+});
+it('rejects untrusted caller fields, wrong IDs and contradictory mutations', async () => {
+  const { fetch, verify } = setup(
+    { ...result('active'), registrationId: 'CR_' + 'f'.repeat(32) },
+    result('active'),
+    { ...result('active'), token: 'invalid' },
+  );
+  const extra = { ...reg, from: '01000000000' };
+  expect(() => verify.createCallerRegistration(extra)).toThrow();
+  expect(() => verify.createCallerRegistration({ ...reg, sharedNumber: '01000000000' })).toThrow();
+  expect(() => verify.getCallerRegistration('../', owner)).toThrow();
+  expect(fetch).not.toHaveBeenCalled();
+  await expect(verify.getCallerRegistration(rid, owner)).rejects.toThrow();
+  await expect(verify.revokeCallerRegistration(rid, owner)).rejects.toThrow();
+  await expect(verify.createCallerRegistration(reg)).rejects.toThrow();
+});
+it('does not replay registration mutations', async () => {
+  const { fetch, verify } = setup();
+  fetch.mockImplementation(async () => Response.json({}, { status: 503 }));
+  await expect(verify.createCallerRegistration(reg)).rejects.toThrow();
+  await expect(verify.suspendCallerRegistration(rid, owner)).rejects.toThrow();
+  await expect(verify.revokeCallerRegistration(rid, owner)).rejects.toThrow();
+  expect(fetch).toHaveBeenCalledTimes(3);
+});
