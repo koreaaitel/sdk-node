@@ -5,6 +5,19 @@ const identifier = z.string().regex(/^[A-Za-z0-9_.:@-]{1,128}$/);
 const scope = z.object({ appId: identifier, externalUserId: identifier });
 const vs = z.string().regex(/^VS_[a-f0-9]{32}$/);
 const db = z.string().regex(/^DB_[a-f0-9]{32}$/);
+const registrations = '/v2/caller-registrations';
+const cr = z.string().regex(/^CR_[a-f0-9]{32}$/);
+const register = scope
+  .extend({ deviceBindingId: db, sharedNumber: z.string().regex(/^070[0-9]{8}$/) })
+  .strict();
+const registration = z
+  .object({
+    registrationId: cr,
+    status: z.enum(['active', 'stopped', 'suspended', 'revoked', 'expired']),
+  })
+  .strict();
+export type CallerRegistration = z.infer<typeof registration>;
+export type CreateCallerRegistrationParams = z.infer<typeof register>;
 const vc = z.string().regex(/^VC_[a-f0-9]{32}$/);
 const nonce = z.string().regex(/^kat-binding-v1\.[A-Za-z0-9_-]{43}$/);
 const platform = z.enum(['ios', 'android']);
@@ -186,5 +199,42 @@ export class Verify extends APIResource {
         ),
       },
     );
+  }
+
+  /** Preview. Associates a verified device with a shared number. Never initiates a call. */
+  createCallerRegistration(params: CreateCallerRegistrationParams): Promise<CallerRegistration> {
+    const { deviceBindingId, sharedNumber, ...owner } = register.parse(params);
+    return this._client._post(registrations, {
+      extraHeaders: headers(owner),
+      body: { deviceBindingId, sharedNumber },
+      maxRetries: 0,
+      castTo: registration.refine((r) => r.status === 'active'),
+    });
+  }
+
+  getCallerRegistration(id: string, owner: VerifyScope): Promise<CallerRegistration> {
+    return this._client._get(registrations + '/' + cr.parse(id), {
+      extraHeaders: headers(owner),
+      castTo: registration.refine((r) => r.registrationId === id),
+    });
+  }
+
+  suspendCallerRegistration(id: string, owner: VerifyScope): Promise<CallerRegistration> {
+    return this._client._post(registrations + '/' + cr.parse(id) + '/suspend', {
+      extraHeaders: headers(owner),
+      body: {},
+      maxRetries: 0,
+      castTo: registration.refine(
+        (r) => r.registrationId === id && (r.status === 'suspended' || r.status === 'revoked'),
+      ),
+    });
+  }
+
+  revokeCallerRegistration(id: string, owner: VerifyScope): Promise<CallerRegistration> {
+    return this._client._deleteWithResponse(registrations + '/' + cr.parse(id), {
+      extraHeaders: headers(owner),
+      maxRetries: 0,
+      castTo: registration.refine((r) => r.registrationId === id && r.status === 'revoked'),
+    });
   }
 }
