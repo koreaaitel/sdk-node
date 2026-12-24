@@ -248,7 +248,7 @@ session: new GeminiRealtime({
 | --- | --- | --- |
 | `toolBehavior` | `'BLOCKING' \| 'NON_BLOCKING'` | 모든 함수 선언(커스텀·MCP·내장)에 실리는 `behavior`. 생략하면 모델별 기본값(`defaultToolBehavior(model)`). |
 | `proactiveAudio` | `boolean` | `proactivity.proactiveAudio`. 지정하지 않으면 보내지 않습니다. |
-| `apiVersion` | `string` | `@google/genai` `httpOptions.apiVersion`. 기본 `v1beta`. |
+| `apiVersion` | `string` | `@google/genai` `httpOptions.apiVersion`. 기본 `v1beta`(Vertex AI 는 `@google/genai` 기본값). |
 
 모델별 동작(2026-10-10, 모델 페이지·실측 기준):
 

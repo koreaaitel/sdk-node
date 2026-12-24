@@ -427,14 +427,39 @@ describe('GeminiRealtime', () => {
       await session.stop();
     });
 
-    it('does not set httpOptions when apiVersion is omitted', async () => {
-      const { GoogleGenAI } = await import('@google/genai');
-      const ctor = GoogleGenAI as unknown as ReturnType<typeof vi.fn>;
-      const session = new GeminiRealtime({ apiKey: 'k', greeting: false });
-      await session.start(createMockCallSession());
-      expect(ctor).toHaveBeenLastCalledWith({ apiKey: 'k' });
-      await session.stop();
-    });
+    // Gemini API 는 v1beta 로 고정하고, Vertex AI 와 환경변수로 정한 버전은 건드리지 않는다.
+    it.each([
+      [{}, 'v1beta'],
+      [{ GOOGLE_GENAI_USE_VERTEXAI: 'false' }, 'v1beta'],
+      [{ GOOGLE_GENAI_USE_VERTEXAI: 'true' }, null],
+      [{ GOOGLE_GENAI_USE_VERTEXAI: '1' }, null],
+      [{ GOOGLE_GENAI_USE_ENTERPRISE: 'true' }, null],
+      [{ GOOGLE_GENAI_USE_ENTERPRISE: 'false', GOOGLE_GENAI_USE_VERTEXAI: 'true' }, 'v1beta'],
+      [{ GOOGLE_GENAI_API_VERSION: 'v1alpha' }, null],
+    ] as Array<[Record<string, string>, string | null]>)(
+      'default apiVersion with env %j is %s',
+      async (env, expected) => {
+        for (const name of [
+          'GOOGLE_GENAI_API_VERSION',
+          'GOOGLE_GENAI_USE_ENTERPRISE',
+          'GOOGLE_GENAI_USE_VERTEXAI',
+        ]) {
+          vi.stubEnv(name, env[name]);
+        }
+        try {
+          const { GoogleGenAI } = await import('@google/genai');
+          const ctor = GoogleGenAI as unknown as ReturnType<typeof vi.fn>;
+          const session = new GeminiRealtime({ apiKey: 'k', greeting: false });
+          await session.start(createMockCallSession());
+          expect(ctor).toHaveBeenLastCalledWith(
+            expected ? { apiKey: 'k', httpOptions: { apiVersion: expected } } : { apiKey: 'k' },
+          );
+          await session.stop();
+        } finally {
+          vi.unstubAllEnvs();
+        }
+      },
+    );
   });
 
   // ── 도구별 behavior/scheduling + NON_BLOCKING 런타임 (0.49.0) ─────────────────

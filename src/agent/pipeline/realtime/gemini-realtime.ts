@@ -182,6 +182,19 @@ export function defaultToolBehavior(model: string): GeminiToolBehavior | null {
   return null;
 }
 
+/**
+ * `apiVersion` 을 지정하지 않았을 때 쓸 값. `null` 이면 @google/genai 의 기본값을 따른다.
+ *
+ * 최신 @google/genai 는 Gemini API 기본값이 v1 인데 Live 는 v1 주소에서 404 로 거절된다.
+ * Vertex AI 는 버전 이름이 달라(v1beta1) 넣지 않고, 환경변수로 정한 버전도 덮지 않는다.
+ */
+function defaultApiVersion(): string | null {
+  if (process.env['GOOGLE_GENAI_API_VERSION']) return null;
+  const vertex =
+    process.env['GOOGLE_GENAI_USE_ENTERPRISE'] ?? process.env['GOOGLE_GENAI_USE_VERTEXAI'];
+  return vertex?.toLowerCase() === 'true' || vertex === '1' ? null : 'v1beta';
+}
+
 export interface GeminiRealtimeOptions {
   /** Google API key. Falls back to GOOGLE_API_KEY env var. */
   apiKey?: string;
@@ -227,7 +240,7 @@ export interface GeminiRealtimeOptions {
    * BLOCKING 결과에는 서버가 무시하고, extended-thinking 은 거절하므로 보내지 않는다.
    */
   toolResponseScheduling?: ToolScheduling;
-  /** Gemini API 버전(`v1beta` 기본). `GoogleGenAI({ httpOptions: { apiVersion } })` 로 넘긴다. */
+  /** Gemini API 버전(`v1beta` 기본, Vertex AI 는 @google/genai 기본값). `GoogleGenAI({ httpOptions: { apiVersion } })` 로 넘긴다. */
   apiVersion?: string;
   /**
    * Gemini `contextWindowCompression` 그대로 전달. 압축을 켜지 않은 오디오 세션은 15분에서 끝나므로
@@ -488,8 +501,9 @@ export class GeminiRealtime implements Session {
     const { GoogleGenAI } = await import('@google/genai/node');
     const clientOptions: Record<string, unknown> = {};
     if (this._apiKey) clientOptions['apiKey'] = this._apiKey;
-    // 기본값은 v1beta. proactivity 등 일부 기능은 다른 버전을 요구할 수 있어 그대로 넘긴다.
-    if (this._apiVersion) clientOptions['httpOptions'] = { apiVersion: this._apiVersion };
+    // proactivity 등 일부 기능은 다른 버전을 요구할 수 있어 지정한 값은 그대로 넘긴다.
+    const apiVersion = this._apiVersion ?? defaultApiVersion();
+    if (apiVersion) clientOptions['httpOptions'] = { apiVersion };
     this._client = new GoogleGenAI(clientOptions);
     this._traceT0 = Date.now();
 
