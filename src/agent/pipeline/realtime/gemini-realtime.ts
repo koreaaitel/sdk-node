@@ -182,6 +182,19 @@ export function defaultToolBehavior(model: string): GeminiToolBehavior | null {
   return null;
 }
 
+/**
+ * `apiVersion` 을 지정하지 않았을 때 쓸 값. `null` 이면 @google/genai 의 기본값을 따른다.
+ *
+ * 최신 @google/genai 는 Gemini API 기본값이 v1 인데 Live 는 v1 주소에서 404 로 거절된다.
+ * Vertex AI 는 버전 이름이 달라(v1beta1) 넣지 않고, 환경변수로 정한 버전도 덮지 않는다.
+ */
+function defaultApiVersion(): string | null {
+  if (process.env['GOOGLE_GENAI_API_VERSION']) return null;
+  const vertex =
+    process.env['GOOGLE_GENAI_USE_ENTERPRISE'] ?? process.env['GOOGLE_GENAI_USE_VERTEXAI'];
+  return vertex?.toLowerCase() === 'true' || vertex === '1' ? null : 'v1beta';
+}
+
 export interface GeminiRealtimeOptions {
   /** Google API key. Falls back to GOOGLE_API_KEY env var. */
   apiKey?: string;
@@ -191,8 +204,13 @@ export interface GeminiRealtimeOptions {
   model?: string;
   /** Voice name. Default: 'Kore' */
   voice?: string;
-  /** Language code. Default: 'ko' */
+  /** Language code. Default: 'ko'. 기록용이며 Gemini 에는 보내지 않는다. 음성 언어는 `languageCode` 로 정한다. */
   language?: string;
+  /**
+   * 에이전트 음성의 언어·억양(BCP-47, 예: `'ko-KR'`). `speechConfig.languageCode` 에 그대로 실린다.
+   * 지정하지 않으면 보내지 않는다.
+   */
+  languageCode?: string;
   /** Send initial greeting. Default: true */
   greeting?: boolean;
   /** Gemini VAD config. @google/genai RealtimeInputConfig 구조 그대로 전달. */
@@ -222,7 +240,7 @@ export interface GeminiRealtimeOptions {
    * BLOCKING 결과에는 서버가 무시하고, extended-thinking 은 거절하므로 보내지 않는다.
    */
   toolResponseScheduling?: ToolScheduling;
-  /** Gemini API 버전(`v1beta` 기본). `GoogleGenAI({ httpOptions: { apiVersion } })` 로 넘긴다. */
+  /** Gemini API 버전(`v1beta` 기본, Vertex AI 는 @google/genai 기본값). `GoogleGenAI({ httpOptions: { apiVersion } })` 로 넘긴다. */
   apiVersion?: string;
   /**
    * Gemini `contextWindowCompression` 그대로 전달. 압축을 켜지 않은 오디오 세션은 15분에서 끝나므로
@@ -252,6 +270,7 @@ export class GeminiRealtime implements Session {
   private _model: string;
   private _voice: string;
   private _language: string;
+  private _languageCode: string | null;
   private _greeting: boolean;
   private _realtimeInputConfig: Record<string, unknown> | null;
   private _inputAudioTranscription: Record<string, unknown> | null;
@@ -299,6 +318,7 @@ export class GeminiRealtime implements Session {
     this._model = options.model ?? 'gemini-3.1-flash-live-preview';
     this._voice = options.voice ?? 'Kore';
     this._language = options.language ?? 'ko';
+    this._languageCode = options.languageCode ?? null;
     this._greeting = options.greeting ?? true;
     this._realtimeInputConfig = options.realtimeInputConfig ?? null;
     this._inputAudioTranscription = options.inputAudioTranscription ?? null;
@@ -481,8 +501,9 @@ export class GeminiRealtime implements Session {
     const { GoogleGenAI } = await import('@google/genai/node');
     const clientOptions: Record<string, unknown> = {};
     if (this._apiKey) clientOptions['apiKey'] = this._apiKey;
-    // 기본값은 v1beta. proactivity 등 일부 기능은 다른 버전을 요구할 수 있어 그대로 넘긴다.
-    if (this._apiVersion) clientOptions['httpOptions'] = { apiVersion: this._apiVersion };
+    // proactivity 등 일부 기능은 다른 버전을 요구할 수 있어 지정한 값은 그대로 넘긴다.
+    const apiVersion = this._apiVersion ?? defaultApiVersion();
+    if (apiVersion) clientOptions['httpOptions'] = { apiVersion };
     this._client = new GoogleGenAI(clientOptions);
     this._traceT0 = Date.now();
 
@@ -506,6 +527,8 @@ export class GeminiRealtime implements Session {
             voiceName: this._voice,
           },
         },
+        // language(기본 'ko', 기록용)와 잇지 않는다 — 이으면 지정하지 않은 세션의 음성까지 바뀐다.
+        ...(this._languageCode ? { languageCode: this._languageCode } : {}),
       },
       // 전사는 끌 수 없다(대화 기록·이벤트가 쓴다). 값을 주면 해석하지 않고 그대로 넘긴다.
       inputAudioTranscription: { ...(this._inputAudioTranscription ?? {}) },

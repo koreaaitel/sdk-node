@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0 (2026-12-24)
+
+- `new GeminiRealtime({ languageCode: 'ko-KR' })` 로 에이전트 음성의 언어와 억양을 정합니다. Gemini 의 `speechConfig.languageCode` 에 그대로 전달되며, 지정하지 않으면 보내지 않습니다. 세션이 다시 연결될 때도 같은 값을 보냅니다.
+- 최신 `@google/genai`(3.x) 를 설치한 환경에서 `GeminiRealtime` 이 접속할 때 404 로 실패하던 문제를 고쳤습니다. `apiVersion` 을 지정하지 않으면 `v1beta` 로 접속합니다. Vertex AI 와 `GOOGLE_GENAI_API_VERSION` 환경변수로 정한 버전은 그대로 따릅니다.
+
 ## 1.4.0 (2026-12-19)
 
 - `GPTLive` 기본 모델이 `gpt-live-1.2` 가 됐습니다. `gpt-live-1.1`·`gpt-live-1` 도 `model` 로 그대로 쓸 수 있습니다.
