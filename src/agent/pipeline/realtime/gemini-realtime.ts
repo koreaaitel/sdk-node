@@ -191,8 +191,13 @@ export interface GeminiRealtimeOptions {
   model?: string;
   /** Voice name. Default: 'Kore' */
   voice?: string;
-  /** Language code. Default: 'ko' */
+  /** Language code. Default: 'ko'. 기록용이며 Gemini 에는 보내지 않는다. 음성 언어는 `languageCode` 로 정한다. */
   language?: string;
+  /**
+   * 에이전트 음성의 언어·억양(BCP-47, 예: `'ko-KR'`). `speechConfig.languageCode` 에 그대로 실린다.
+   * 지정하지 않으면 보내지 않는다.
+   */
+  languageCode?: string;
   /** Send initial greeting. Default: true */
   greeting?: boolean;
   /** Gemini VAD config. @google/genai RealtimeInputConfig 구조 그대로 전달. */
@@ -252,6 +257,7 @@ export class GeminiRealtime implements Session {
   private _model: string;
   private _voice: string;
   private _language: string;
+  private _languageCode: string | null;
   private _greeting: boolean;
   private _realtimeInputConfig: Record<string, unknown> | null;
   private _inputAudioTranscription: Record<string, unknown> | null;
@@ -299,6 +305,7 @@ export class GeminiRealtime implements Session {
     this._model = options.model ?? 'gemini-3.1-flash-live-preview';
     this._voice = options.voice ?? 'Kore';
     this._language = options.language ?? 'ko';
+    this._languageCode = options.languageCode ?? null;
     this._greeting = options.greeting ?? true;
     this._realtimeInputConfig = options.realtimeInputConfig ?? null;
     this._inputAudioTranscription = options.inputAudioTranscription ?? null;
@@ -506,6 +513,8 @@ export class GeminiRealtime implements Session {
             voiceName: this._voice,
           },
         },
+        // language(기본 'ko', 기록용)와 잇지 않는다 — 이으면 지정하지 않은 세션의 음성까지 바뀐다.
+        ...(this._languageCode ? { languageCode: this._languageCode } : {}),
       },
       // 전사는 끌 수 없다(대화 기록·이벤트가 쓴다). 값을 주면 해석하지 않고 그대로 넘긴다.
       inputAudioTranscription: { ...(this._inputAudioTranscription ?? {}) },

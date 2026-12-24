@@ -378,6 +378,30 @@ describe('GeminiRealtime', () => {
     });
   });
 
+  describe('languageCode', () => {
+    it('passes languageCode through in speechConfig', async () => {
+      const session = new GeminiRealtime({
+        apiKey: 'k',
+        voice: 'Kore',
+        languageCode: 'ko-KR',
+        greeting: false,
+      });
+      await session.start(createMockCallSession());
+      expect(mockConnect.mock.calls[0][0].config.speechConfig).toEqual({
+        voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } },
+        languageCode: 'ko-KR',
+      });
+      await session.stop();
+    });
+
+    it('does not send languageCode by default, even when language is set', async () => {
+      const session = new GeminiRealtime({ apiKey: 'k', language: 'ko', greeting: false });
+      await session.start(createMockCallSession());
+      expect(mockConnect.mock.calls[0][0].config.speechConfig).not.toHaveProperty('languageCode');
+      await session.stop();
+    });
+  });
+
   describe('proactiveAudio / apiVersion', () => {
     it('passes proactiveAudio through as proactivity.proactiveAudio', async () => {
       const session = new GeminiRealtime({

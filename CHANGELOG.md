@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0 (2026-12-24)
+
+- `new GeminiRealtime({ languageCode: 'ko-KR' })` 로 에이전트 음성의 언어와 억양을 정합니다. Gemini 의 `speechConfig.languageCode` 에 그대로 전달되며, 지정하지 않으면 보내지 않습니다. 세션이 다시 연결될 때도 같은 값을 보냅니다.
+
 ## 1.4.0 (2026-12-19)
 
 - `GPTLive` 기본 모델이 `gpt-live-1.2` 가 됐습니다. `gpt-live-1.1`·`gpt-live-1` 도 `model` 로 그대로 쓸 수 있습니다.
