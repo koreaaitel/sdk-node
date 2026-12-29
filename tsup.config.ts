@@ -9,6 +9,7 @@ export default defineConfig({
     'src/agent/index.ts',
     'src/agent/livekit/index.ts',
     'src/solapi/index.ts',
+    'src/v3beta/index.ts',
   ],
   format: ['esm', 'cjs'],
   dts: true,
