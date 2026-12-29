@@ -6,6 +6,8 @@ import { BadRequestError } from '../../api/errors/BadRequestError';
 import { UnauthorizedError } from '../../api/errors/UnauthorizedError';
 import { ForbiddenError } from '../../api/errors/ForbiddenError';
 import { NotFoundError } from '../../api/errors/NotFoundError';
+import { ConflictError } from '../../api/errors/ConflictError';
+import { UnprocessableEntityError } from '../../api/errors/UnprocessableEntityError';
 import { TooManyRequestsError } from '../../api/errors/TooManyRequestsError';
 import { InternalServerError } from '../../api/errors/InternalServerError';
 import { ServiceUnavailableError } from '../../api/errors/ServiceUnavailableError';
@@ -76,6 +78,10 @@ export class HookHandler implements RequestHandler {
           throw new ForbiddenError(body as ErrorV3, response.rawResponse!);
         case 404:
           throw new NotFoundError(body as ErrorV3, response.rawResponse!);
+        case 409:
+          throw new ConflictError(body as ErrorV3, response.rawResponse!);
+        case 422:
+          throw new UnprocessableEntityError(body as ErrorV3, response.rawResponse!);
         case 429:
           throw new TooManyRequestsError(body as ErrorV3, response.rawResponse!);
         case 500:

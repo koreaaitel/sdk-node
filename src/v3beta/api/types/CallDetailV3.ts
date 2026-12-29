@@ -44,6 +44,7 @@ export interface CallDetailV3 extends Omit<CallV3, 'recording' | 'hangup' | 'tra
 종료: `completed`(받은 통화가 끝남. 받은 뒤 웹훅 오류 등으로 끝난 통화 포함), `no_answer`(받지 않음), `busy`(통화 중이거나 동시통화 한도 초과), `rejected`(거절), `canceled`(받기 전에 건 쪽이 끊음), `failed`(연결하지 못함).
 `awaiting_caller`(고객이 걸어 오기를 기다림)와 `expired`(기한까지 걸어 오지 않음)는 통화 하나를 조회할 때만 나옵니다. */
   status: CallDetailV3Status;
+  /** 통화 방향입니다. `inbound`(받은 통화), `outbound`(건 통화). */
   direction: CallDetailV3Direction;
   /** 자동응답 감지 결과입니다. 새 값이 추가될 수 있습니다. */
   answeredBy: CallDetailV3AnsweredBy | null;
@@ -54,7 +55,7 @@ export interface CallDetailV3 extends Omit<CallV3, 'recording' | 'hangup' | 'tra
   transfer: CallDetailV3Transfer | null;
   /** `status` 가 `awaiting_caller` 일 때만 값이 있습니다. */
   callerAccess: CallDetailV3CallerAccess | null;
-  /** 「내 번호」 발신이 시작되지 못하고 `failed` 로 끝난 이유입니다. 통화 걸기 API의 오류 `code` 와 같은 값입니다. 발신이 시작된 통화는 null 입니다. */
+  /** 「내 번호」 발신이 시작되지 못하고 `failed` 로 끝난 이유입니다. 통화 걸기 API의 오류 `code` 를 소문자로 바꾼 값입니다. 발신이 시작된 통화는 null 입니다. */
   failureCode: string | null;
   /** 전환 시도 전체입니다. 순서대로이며 전환이 없었으면 빈 배열입니다. */
   transfers: CallDetailV3TransfersItem[];

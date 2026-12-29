@@ -24,6 +24,7 @@ import { CallV3HangupSource } from './CallV3HangupSource';
 import { CallV3TransferStatus } from './CallV3TransferStatus';
 
 export interface CallV3 {
+  /** 통화 ID입니다. */
   callId: string;
   /** 통화가 어떻게 끝났는지를 크게 나눈 값입니다. 왜 끝났는지는 `hangup.cause` 로 보세요. 새 값이 추가될 수 있습니다.
 
@@ -31,6 +32,7 @@ export interface CallV3 {
 종료: `completed`(받은 통화가 끝남. 받은 뒤 웹훅 오류 등으로 끝난 통화 포함), `no_answer`(받지 않음), `busy`(통화 중이거나 동시통화 한도 초과), `rejected`(거절), `canceled`(받기 전에 건 쪽이 끊음), `failed`(연결하지 못함).
 `awaiting_caller`(고객이 걸어 오기를 기다림)와 `expired`(기한까지 걸어 오지 않음)는 통화 하나를 조회할 때만 나옵니다. */
   status: CallV3Status;
+  /** 통화 방향입니다. `inbound`(받은 통화), `outbound`(건 통화). */
   direction: CallV3Direction;
   /** 발신번호입니다. E.164 형식입니다. 바꿀 수 없는 값은 받은 그대로 줍니다(`sip:` 주소, 번호를 숨긴 `anonymous`, 짧은 번호 등). */
   from: string;

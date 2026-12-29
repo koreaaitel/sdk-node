@@ -1,6 +1,7 @@
 // client.v3beta — 생성한 v3 클라이언트를 KAT 에 이은 부분. 생성한 코드 자체가 아니라 우리가 기대는 동작을 본다.
 import { describe, expect, it } from 'vitest';
 import { KAT } from '../src/index.js';
+import { KoreaaitelApi } from '../src/v3beta/index.js';
 
 const CALL = {
   callId: 'CA1', status: 'brand_new', direction: 'outbound', from: '+827000000000', to: '+821000000000',
@@ -12,10 +13,14 @@ const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 function client(answer: (url: URL) => Response, options = {}) {
-  const requests: { url: URL; headers: Headers }[] = [];
+  const requests: { url: URL; headers: Headers; method?: string; body?: unknown }[] = [];
   const fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(input instanceof Request ? input.url : input);
-    requests.push({ url, headers: new Headers(input instanceof Request ? input.headers : init?.headers) });
+    requests.push({
+      url,
+      headers: new Headers(input instanceof Request ? input.headers : init?.headers),
+      ...(init?.body ? { method: init.method, body: JSON.parse(String(init.body)) } : {}),
+    });
     return answer(url);
   }) as typeof globalThis.fetch;
   return { kat: new KAT({ apiKey: 'sk_test', accountId: 'AC1', fetch, ...options }), requests };
@@ -57,6 +62,35 @@ describe('client.v3beta', () => {
       body: { code: 'call_not_found' },
     });
     expect(requests[0].url.pathname).toBe('/v3/calls/..%2F..%2Fv1%2Fx');
+  });
+
+  it('전사를 만들고 읽는다', async () => {
+    const pending = { callId: 'CA1', status: 'pending', failureCode: null, completedAt: null };
+    const segment = { speaker: 'speaker_0', startSeconds: 0.42, endSeconds: 2.11, text: '안녕하세요' };
+    const { kat, requests } = client((url) =>
+      url.pathname === '/v3/transcripts' ? json(201, pending) : json(200, { ...pending, status: 'completed', segments: [segment] }),
+    );
+    expect(await kat.v3beta.transcripts.create({ callId: 'CA1', 'Idempotency-Key': 'key-1' })).toEqual(pending);
+    expect(requests[0]).toMatchObject({ method: 'POST', body: { callId: 'CA1' } });
+    expect(requests[0].headers.get('idempotency-key')).toBe('key-1');
+    await kat.v3beta.transcripts.create({ callId: 'CA1' });
+    expect(requests[1].headers.has('idempotency-key')).toBe(false);
+
+    const transcript = await kat.v3beta.transcripts.get({ callId: 'CA1' });
+    expect(requests[2].url.pathname).toBe('/v3/transcripts/CA1');
+    expect(transcript.segments).toEqual([segment]);
+  });
+
+  it('전사 오류는 상태별 클래스와 code 를 주고 다시 보내지 않는다', async () => {
+    const saving = client(() => json(409, { error: '녹음을 저장하고 있습니다', code: 'recording_not_ready' }));
+    const conflict = await saving.kat.v3beta.transcripts.create({ callId: 'CA1' }).catch((error: unknown) => error);
+    expect(conflict).toBeInstanceOf(KoreaaitelApi.ConflictError);
+    expect(conflict).toMatchObject({ statusCode: 409, body: { code: 'recording_not_ready' } });
+    expect(saving.requests).toHaveLength(1);
+
+    const none = client(() => json(422, { error: '통화 녹음이 없습니다', code: 'no_recording' }));
+    await expect(none.kat.v3beta.transcripts.create({ callId: 'CA1' })).rejects.toBeInstanceOf(KoreaaitelApi.UnprocessableEntityError);
+    expect(none.requests).toHaveLength(1);
   });
 
   it('v1 은 그대로다', () => {

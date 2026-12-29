@@ -8,6 +8,7 @@ export interface CallDetailV3CallerAccess {
   phoneNumber: string;
   /** 바로 걸기 링크(`tel:`)입니다. */
   dialUri: string;
+  /** 이 시각까지 걸어 와야 합니다. */
   expiresAt: string;
 }
 

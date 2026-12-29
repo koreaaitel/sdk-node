@@ -1,6 +1,7 @@
 import * as core from '../../core';
 
 export interface CallDetailV3TransfersItem {
+  /** 몇 번째 전환인지입니다. 1부터 셉니다. */
   sequence: number;
   /** 전환 대상입니다. 전화번호면 E.164 형식이고 `sip:` 주소일 수 있습니다. */
   to: string | null;
@@ -10,16 +11,27 @@ export interface CallDetailV3TransfersItem {
   destinationType: string | null;
   /** 전환 상태입니다. `interrupted` 는 통화가 끝나 시스템이 전환을 정리한 것입니다. 대상이 거절하면 `failed` 입니다. 새 값이 추가될 수 있습니다. */
   status: string | null;
+  /** 전환을 시작한 시각입니다. */
   startedAt: string | null;
+  /** 전환 대상이 전화를 받은 시각입니다. */
   answeredAt: string | null;
+  /** 전환 대상과 상대가 연결된 시각입니다. */
   connectedAt: string | null;
+  /** 전환한 통화가 끝난 시각입니다. */
   endedAt: string | null;
+  /** 대상이 받은 뒤의 시간(초)입니다. 과금 시간이 아닙니다. */
   durationSeconds: number | null;
+  /** 대상이 받기를 기다린 최대 시간(초)입니다. */
   timeoutSeconds: number | null;
+  /** 과금하는 전환인지입니다. */
   billable: boolean;
+  /** 과금하는 시간(초)입니다. */
   billableDurationSeconds: number | null;
+  /** 전환한 통화의 Q.850 종료 코드입니다. */
   q850Code: number | null;
+  /** 전환한 통화의 SIP 응답 코드입니다. */
   sipCode: number | null;
+  /** 통신망 원본 설명입니다. 분기 조건으로 쓰지 마세요. */
   reasonText: string | null;
 }
 
