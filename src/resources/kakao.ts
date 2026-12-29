@@ -260,7 +260,7 @@ export class KakaoBrandImages extends APIResource {
     // ⚠️ 파일 이름을 **인자로 받는다.** `File` 을 요구하면 Node 18 에서 아예 못 만든다
     //    (전역 `File` 은 Node 20 부터다). `Blob` 은 이름을 못 들고, 이름이 없으면 목록에서
     //    무엇인지 알아볼 단서가 사라진다.
-    const blob = params.file instanceof Blob ? params.file : new Blob([params.file]);
+    const blob = params.file instanceof Blob ? params.file : new Blob([params.file as BlobPart]);
     form.append('image', blob, params.filename);
     form.append('bubbleType', params.bubbleType);
     if (params.slot) form.append('slot', params.slot);

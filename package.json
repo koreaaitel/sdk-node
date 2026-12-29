@@ -24,6 +24,11 @@
       "types": "./dist/solapi/index.d.ts",
       "import": "./dist/solapi/index.js",
       "require": "./dist/solapi/index.cjs"
+    },
+    "./v3beta": {
+      "types": "./dist/v3beta/index.d.ts",
+      "import": "./dist/v3beta/index.js",
+      "require": "./dist/v3beta/index.cjs"
     }
   },
   "main": "./dist/index.cjs",

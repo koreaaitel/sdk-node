@@ -3,6 +3,7 @@ import { Conferences, Queues } from './resources/voice.js';
 import { APIClient, type APIClientOptions } from './base-client.js';
 import { DEFAULT_BASE_URL } from './constants.js';
 import { KATError } from './error.js';
+import { VERSION } from './version.js';
 import { AssignmentLinks } from './resources/assignment-links.js';
 import { BlockedRecipients } from './resources/blocked-recipients.js';
 import { SenderNumbers } from './resources/sender-numbers.js';
@@ -16,6 +17,7 @@ import { SipEndpoints } from './resources/sip-endpoints.js';
 import { WebhookLogs } from './resources/webhook-logs.js';
 import { AccountContext } from './resources/accounts.js';
 import { Webhooks } from './webhooks.js';
+import { KoreaaitelApiClient } from './v3beta/index.js';
 
 export interface KATOptions {
   apiKey?: string;
@@ -29,6 +31,7 @@ export interface KATOptions {
 
 export class KAT extends APIClient {
   private _defaultAccountId: string;
+  private _v3beta?: KoreaaitelApiClient;
 
   constructor(options: KATOptions = {}) {
     let apiKey = options.apiKey ?? process.env.KAT_API_KEY ?? process.env.KOREAAITEL_API_KEY ?? process.env.CLAWOPS_API_KEY;
@@ -61,6 +64,22 @@ export class KAT extends APIClient {
 
   get conferences(): Conferences {
     return new Conferences(this, this._defaultAccountId);
+  }
+
+  /**
+   * v3 API(베타). 요청과 응답 형식이 예고 없이 바뀝니다.
+   *
+   * 코드는 v3 스펙에서 생성한다 — `v3beta/` 를 손으로 고치지 않는다.
+   */
+  get v3beta(): KoreaaitelApiClient {
+    return (this._v3beta ??= new KoreaaitelApiClient({
+      token: this._apiKey,
+      baseUrl: this._baseURL,
+      timeoutInSeconds: this._timeout / 1000,
+      maxRetries: this._maxRetries,
+      fetch: this._fetch,
+      headers: { 'User-Agent': `koreaaitel-node/${VERSION}`, ...this._defaultHeaders },
+    }));
   }
 
   get calls(): Calls {
