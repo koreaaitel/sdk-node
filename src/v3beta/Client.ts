@@ -11,6 +11,7 @@ import { makePassthroughRequest } from './http/utils/passthrough-request';
 import { resolveAuthHeaders } from './http/auth';
 import { RUNTIME } from './http/utils/runtime';
 import { CallsClient } from './api/resources/calls';
+import { TranscriptsClient } from './api/resources/transcripts';
 
 export declare namespace KoreaaitelApiClient {
   export type Options = BaseClientOptions;
@@ -22,12 +23,18 @@ export class KoreaaitelApiClient {
 
   protected _calls: CallsClient | undefined;
 
+  protected _transcripts: TranscriptsClient | undefined;
+
   constructor(options: BaseClientOptions) {
     this._options = normalizeClientOptions(options);
   }
 
   public get calls(): CallsClient {
     return (this._calls ??= new CallsClient(this._options));
+  }
+
+  public get transcripts(): TranscriptsClient {
+    return (this._transcripts ??= new TranscriptsClient(this._options));
   }
 
   /**

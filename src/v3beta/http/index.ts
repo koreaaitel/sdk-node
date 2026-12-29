@@ -20,6 +20,8 @@ export {
   UnauthorizedError,
   ForbiddenError,
   NotFoundError,
+  ConflictError,
+  UnprocessableEntityError,
   TooManyRequestsError,
   InternalServerError,
   ServiceUnavailableError,

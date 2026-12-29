@@ -227,6 +227,7 @@ export class CallsClient extends BaseService {
         contentType: ContentType.Json,
         status: 200,
       })
+      .setDeclaredErrorStatuses([400, 401, 403, 404, 429, 500, 503])
       .addPathParam({
         key: 'callId',
         value: request.callId,
