@@ -7,10 +7,13 @@ import { CallV3TransferStatus, callV3TransferStatus } from './CallV3TransferStat
 export interface CallV3Transfer {
   /** 전환 대상입니다. 전화번호면 E.164 형식이고 `sip:` 주소일 수 있습니다. */
   to: string | null;
+  /** 전환 결과입니다. `completed`(연결됨), `failed`(연결하지 못함), `no_answer`(받지 않음), `busy`(통화 중), `canceled`(연결 전에 취소). 새 값이 추가될 수 있습니다. */
   status: CallV3TransferStatus;
   /** 대상이 받은 뒤의 시간(초)입니다. 과금 시간이 아닙니다. */
   durationSeconds: number | null;
+  /** 전환한 통화의 Q.850 종료 코드입니다. */
   q850Code: number | null;
+  /** 전환한 통화의 SIP 응답 코드입니다. */
   sipCode: number | null;
   /** 통신망 원본 설명입니다. 분기 조건으로 쓰지 마세요. */
   reasonText: string | null;

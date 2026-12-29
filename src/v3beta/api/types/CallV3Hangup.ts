@@ -9,7 +9,9 @@ export interface CallV3Hangup {
   cause: string | null;
   /** 통화를 끝낸 쪽입니다. `carrier`(통신망), `callee`(받는 쪽), `caller`(거는 쪽), `app`(통화 처리 오류, 고객 웹훅 오류 포함), `system`(시스템이 정리함). 알 수 없으면 null 입니다. */
   source: CallV3HangupSource | null;
+  /** 통신망이 준 Q.850 종료 코드입니다. */
   q850Code: number | null;
+  /** 통신망이 준 SIP 응답 코드입니다. */
   sipCode: number | null;
 }
 

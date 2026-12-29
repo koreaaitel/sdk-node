@@ -7,6 +7,7 @@ export interface TranscriptDetailV3SegmentsItem {
   startSeconds: number;
   /** 녹음이 시작된 뒤 말을 끝낸 시점(초)입니다. */
   endSeconds: number;
+  /** 말한 내용입니다. */
   text: string;
 }
 
