@@ -1,0 +1,67 @@
+// client.v3beta — 생성한 v3 클라이언트를 KAT 에 이은 부분. 생성한 코드 자체가 아니라 우리가 기대는 동작을 본다.
+import { describe, expect, it } from 'vitest';
+import { KAT } from '../src/index.js';
+
+const CALL = {
+  callId: 'CA1', status: 'brand_new', direction: 'outbound', from: '+827000000000', to: '+821000000000',
+  presentedFrom: null, forwardedFrom: null, callerIdRestricted: null, startedAt: '2026-12-28T08:28:33.000Z',
+  answeredAt: null, endedAt: null, durationSeconds: null, answeredBy: null, parentCallId: null, batchId: null,
+  recording: { enabled: null, path: null }, hangup: null, transfer: null, futureField: 1,
+};
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+function client(answer: (url: URL) => Response, options = {}) {
+  const requests: { url: URL; headers: Headers }[] = [];
+  const fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    requests.push({ url, headers: new Headers(input instanceof Request ? input.headers : init?.headers) });
+    return answer(url);
+  }) as typeof globalThis.fetch;
+  return { kat: new KAT({ apiKey: 'sk_test', accountId: 'AC1', fetch, ...options }), requests };
+}
+const page = (url: URL) =>
+  json(200, { data: [CALL], nextCursor: url.searchParams.get('cursor') === 'next' ? null : 'next' });
+
+describe('client.v3beta', () => {
+  it('목록은 다음 페이지까지 읽고 모르는 값도 받는다', async () => {
+    const { kat, requests } = client(page);
+    const calls = [];
+    for await (const call of await kat.v3beta.calls.list({ status: ['completed', 'no_answer'], limit: 1 })) calls.push(call);
+    expect(calls.map((call) => call.status)).toEqual(['brand_new', 'brand_new']);
+    expect(calls[0].from).toBe('+827000000000');
+    expect(requests.map(({ url }) => url.pathname + url.search)).toEqual([
+      '/v3/calls?status=completed&status=no_answer&limit=1',
+      '/v3/calls?status=completed&status=no_answer&limit=1&cursor=next',
+    ]);
+    expect(requests[0].headers.get('authorization')).toBe('Bearer sk_test');
+    expect(requests[0].headers.get('user-agent')).toMatch(/^koreaaitel-node\//);
+  });
+
+  it('maxRetries 를 따른다', async () => {
+    let failed = false;
+    const once = (url: URL) => (failed ? page(url) : ((failed = true), json(503, { error: '잠시 뒤', code: 'x' })));
+    const retried = client(once);
+    await retried.kat.v3beta.calls.list({ cursor: 'next' });
+    expect(retried.requests).toHaveLength(2);
+
+    const never = client(() => json(503, { error: '잠시 뒤', code: 'x' }), { maxRetries: 0 });
+    await expect(never.kat.v3beta.calls.list()).rejects.toMatchObject({ statusCode: 503 });
+    expect(never.requests).toHaveLength(1);
+  });
+
+  it('없는 통화는 상태와 code 를 주고, ID 는 인코딩한다', async () => {
+    const { kat, requests } = client(() => json(404, { error: '통화를 찾을 수 없습니다', code: 'call_not_found' }));
+    await expect(kat.v3beta.calls.get({ callId: '../../v1/x' })).rejects.toMatchObject({
+      statusCode: 404,
+      body: { code: 'call_not_found' },
+    });
+    expect(requests[0].url.pathname).toBe('/v3/calls/..%2F..%2Fv1%2Fx');
+  });
+
+  it('v1 은 그대로다', () => {
+    const { kat } = client(page);
+    expect(kat.calls.constructor.name).toBe('Calls');
+    expect(kat.v3beta).toBe(kat.v3beta);
+  });
+});
