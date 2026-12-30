@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.0 (2026-12-30)
+
+- v3 API 베타를 부르는 `client.v3beta` 를 추가했습니다. 통화(`calls`)·메시지(`messages`)·녹음(`recordings`)·전사(`transcripts`)를 조회하고, 녹음 파일을 받고, 전사를 요청합니다. 목록은 `for await` 로 돌리면 다음 페이지까지 이어서 읽습니다. 타입과 오류 클래스는 `@koreaaitel/sdk/v3beta` 에 있습니다.
+- `v3beta` 는 베타입니다. 요청과 응답 형식이 예고 없이 바뀔 수 있으니, 운영 서비스에는 기존 API 를 쓰세요. 기존 API 의 동작은 바뀌지 않습니다.
+
 ## 1.5.0 (2026-12-24)
 
 - `new GeminiRealtime({ languageCode: 'ko-KR' })` 로 에이전트 음성의 언어와 억양을 정합니다. Gemini 의 `speechConfig.languageCode` 에 그대로 전달되며, 지정하지 않으면 보내지 않습니다. 세션이 다시 연결될 때도 같은 값을 보냅니다.
