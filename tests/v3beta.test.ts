@@ -1,4 +1,6 @@
 // client.v3beta — 생성한 v3 클라이언트를 KAT 에 이은 부분. 생성한 코드 자체가 아니라 우리가 기대는 동작을 본다.
+import { createServer, type IncomingHttpHeaders, type RequestListener } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
 import { KAT } from '../src/index.js';
 import { KoreaaitelApi } from '../src/v3beta/index.js';
@@ -7,11 +9,11 @@ const CALL = {
   callId: 'CA1', status: 'brand_new', direction: 'outbound', from: '+827000000000', to: '+821000000000',
   presentedFrom: null, forwardedFrom: null, callerIdRestricted: null, startedAt: '2026-12-28T08:28:33.000Z',
   answeredAt: null, endedAt: null, durationSeconds: null, answeredBy: null, parentCallId: null, batchId: null,
-  recording: { enabled: null, path: null }, hangup: null, transfer: null, futureField: 1,
+  recording: { enabled: true, status: 'completed' }, hangup: null, transfer: null, futureField: 1,
 };
 const MESSAGE = {
   messageId: 'MG1', status: 'failed', failureCode: 'brand_new', deliveryConfirmed: null, type: 'alimtalk', direction: 'outbound',
-  from: '+827000000000', to: '+821000000000', subject: null, body: '본문', media: [{ path: '/v1/x' }], fallbackOfMessageId: null,
+  from: '+827000000000', to: '+821000000000', subject: null, body: '본문', media: [{ path: '/v1/x' }], fallbackMessageId: 'MG2', fallbackOfMessageId: null,
   createdAt: '2026-12-28T08:28:33.000Z', updatedAt: '2026-12-28T08:28:38.000Z',
 };
 const json = (status: number, body: unknown) =>
@@ -123,7 +125,51 @@ describe('client.v3beta', () => {
       await expect((async () => kat.v3beta.messages.get({ messageId: value }))()).rejects.toThrow();
       await expect((async () => kat.v3beta.calls.get({ callId: value }))()).rejects.toThrow();
       await expect((async () => kat.v3beta.transcripts.get({ callId: value }))()).rejects.toThrow();
+      await expect((async () => kat.v3beta.recordings.get({ callId: value }))()).rejects.toThrow();
+      await expect((async () => kat.v3beta.recordings.download({ callId: value }))()).rejects.toThrow();
     }
+    expect(requests).toHaveLength(1);
+  });
+
+  it('녹음 상태를 읽고, 파일 주소로 이동해 API 키 없이 받는다', async () => {
+    const wav = Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(256_000, 7)]);
+    const seen: { url?: string; headers: IncomingHttpHeaders }[] = [];
+    const listen = async (answer: RequestListener) => {
+      const server = createServer(answer);
+      await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+      return { server, origin: `http://127.0.0.1:${(server.address() as AddressInfo).port}` };
+    };
+    const storage = await listen((request, response) => {
+      seen.push({ url: request.url, headers: request.headers });
+      response.writeHead(200, { 'content-type': 'audio/wav' }).end(wav);
+    });
+    const api = await listen((request, response) => {
+      if (request.url === '/v3/recordings/CA1') {
+        response.writeHead(200, { 'content-type': 'application/json' }).end('{"callId":"CA1","status":"completed"}');
+      } else {
+        response.writeHead(302, { location: `${storage.origin}/CA1.wav?signature=x` }).end();
+      }
+    });
+    try {
+      const { recordings } = new KAT({ apiKey: 'sk_test', accountId: 'AC1', baseURL: api.origin }).v3beta;
+      expect(await recordings.get({ callId: 'CA1' })).toEqual({ callId: 'CA1', status: 'completed' });
+      const file = await recordings.download({ callId: 'CA1' });
+      expect(Buffer.from(await file.arrayBuffer()).equals(wav)).toBe(true);
+      expect(seen.map(({ url }) => url)).toEqual(['/CA1.wav?signature=x']);
+      expect(seen[0].headers.authorization).toBeUndefined();
+    } finally {
+      for (const { server } of [api, storage]) {
+        server.closeAllConnections();
+        server.close();
+      }
+    }
+  });
+
+  it('저장 중인 녹음은 상태별 클래스와 code 를 주고 다시 보내지 않는다', async () => {
+    const { kat, requests } = client(() => json(409, { error: '녹음을 저장하고 있습니다', code: 'recording_not_ready' }));
+    const conflict = await kat.v3beta.recordings.download({ callId: 'CA1' }).catch((error: unknown) => error);
+    expect(conflict).toBeInstanceOf(KoreaaitelApi.ConflictError);
+    expect(conflict).toMatchObject({ statusCode: 409, body: { code: 'recording_not_ready' } });
     expect(requests).toHaveLength(1);
   });
 

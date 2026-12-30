@@ -62,7 +62,11 @@ export class TranscriptsClient extends BaseService {
 **같은 통화를 다시 요청하면**
 - 처리 중이거나 이미 끝난 전사는 새로 시작하지 않습니다. `200`과 현재 상태를 줍니다.
 - 처리하다 실패한 전사(`transcription_failed`)는 다시 시작하고 `201`을 줍니다. 더 시도할 수 없으면 `409 retry_limit_exceeded`입니다.
-- 요금은 다시 나오지 않습니다. 통화마다 전사가 끝났을 때 한 번만 나옵니다.
+- 녹음이 없거나 소리가 없어 실패한 전사는 `422`입니다.
+
+**요금**
+- 통화마다 전사가 끝났을 때 한 번만 나옵니다. 여러 번 요청해도 다시 나오지 않습니다.
+- 실패한 전사와 말소리가 없는 통화는 요금이 나오지 않습니다.
  * @param {KoreaaitelApi.CreateTranscriptsRequest} request
  * @param {TranscriptsClient.RequestOptions} [requestOptions] - Request-specific configuration.
  * @returns {HttpResponsePromise<KoreaaitelApi.TranscriptV3>} - 이미 처리 중이거나 끝난 전사입니다. 새로 시작하지 않았습니다.
@@ -140,7 +144,7 @@ export class TranscriptsClient extends BaseService {
   /**
  * 통화 전사의 상태와 내용을 조회합니다.
 처리 중이거나 실패한 전사도 `200`입니다. `status`로 구분하세요.
-- `pending`: 처리 중입니다. 잠시 뒤 다시 조회하세요.
+- `pending`: 처리 중입니다. 몇 초 간격으로 다시 조회하세요. 대부분 1분 안에 끝납니다.
 - `completed`: 끝났습니다. 내용은 `segments`에 있습니다.
 - `failed`: 실패했습니다. 이유는 `failureCode`에 있습니다.
  * @param {KoreaaitelApi.GetTranscriptsRequest} request

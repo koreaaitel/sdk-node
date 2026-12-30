@@ -13,6 +13,7 @@ import { RUNTIME } from './http/utils/runtime';
 import { CallsClient } from './api/resources/calls';
 import { TranscriptsClient } from './api/resources/transcripts';
 import { MessagesClient } from './api/resources/messages';
+import { RecordingsClient } from './api/resources/recordings';
 
 export declare namespace KoreaaitelApiClient {
   export type Options = BaseClientOptions;
@@ -28,6 +29,8 @@ export class KoreaaitelApiClient {
 
   protected _messages: MessagesClient | undefined;
 
+  protected _recordings: RecordingsClient | undefined;
+
   constructor(options: BaseClientOptions) {
     this._options = normalizeClientOptions(options);
   }
@@ -42,6 +45,10 @@ export class KoreaaitelApiClient {
 
   public get messages(): MessagesClient {
     return (this._messages ??= new MessagesClient(this._options));
+  }
+
+  public get recordings(): RecordingsClient {
+    return (this._recordings ??= new RecordingsClient(this._options));
   }
 
   /**

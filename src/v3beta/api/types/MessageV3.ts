@@ -20,13 +20,15 @@ export interface MessageV3 {
 - `failed`: 보내지 못함. 이유는 `failureCode`에 있습니다.
 - `received`: 받은 메시지
 
-`failed`가 나중에 `sent`로 바뀔 수도 있습니다. `failureCode`가 `timeout`인 메시지입니다. */
+**다시 보내도 되는지**
+- `queued`와 `failureCode`가 `timeout`인 `failed`는 실제로 보냈을 수 있습니다. 나중에 `sent`로 바뀌기도 합니다.
+- 실패한 알림톡은 문자로 대신 보냈을 수 있습니다. `fallbackMessageId`를 먼저 확인하세요. */
   status: MessageV3Status;
   /** 보내지 못한 이유입니다. `status`가 `failed`가 아니면 `null`입니다. 2026-11-04 이전에 실패한 문자도 `null`일 수 있습니다. 새 값이 추가될 수 있습니다.
 
 **받는 쪽**
 - `invalid_number`: 없거나 쓸 수 없는 번호. 가입하지 않았거나 정지된 번호도 포함합니다.
-- `number_ported`: 다른 통신사로 옮긴 번호
+- `number_ported`: 다른 통신사로 옮긴 번호라 전달하지 못함
 - `handset_off`: 전화기가 꺼져 있음
 - `out_of_coverage`: 서비스 지역 밖
 - `handset_storage_full`: 전화기에 저장 공간이 없음
@@ -97,6 +99,10 @@ export interface MessageV3 {
   body: string | null;
   /** 첨부 파일입니다. 첨부가 없으면 빈 배열입니다. 브랜드 메시지의 이미지는 들어 있지 않습니다. */
   media: MessageV3MediaItem[];
+  /** 이 알림톡을 보내지 못해 대신 보낸 문자의 ID입니다. 대신 보낸 문자가 없으면 `null`입니다.
+
+값이 있으면 받는 사람에게 문자가 갔을 수 있습니다. 다시 보내기 전에 그 문자의 상태를 확인하세요. */
+  fallbackMessageId: string | null;
   /** 알림톡을 보내지 못해 대신 보낸 문자면 원래 알림톡의 ID입니다. 아니면 `null`입니다. */
   fallbackOfMessageId: string | null;
   /** 보내기를 요청했거나 메시지를 받은 시각입니다. */
@@ -145,6 +151,7 @@ export const messageV3Response = core.cast.object(
       'subject',
       'body',
       'media',
+      'fallbackMessageId',
       'fallbackOfMessageId',
       'createdAt',
       'updatedAt',
@@ -172,6 +179,7 @@ export const messageV3Response = core.cast.object(
             v == null ? v : messageV3MediaItemResponse.parse(v),
           )
         : (raw['media'] as any),
+      fallbackMessageId: raw['fallbackMessageId'],
       fallbackOfMessageId: raw['fallbackOfMessageId'],
       createdAt: raw['createdAt'],
       updatedAt: raw['updatedAt'],
@@ -189,6 +197,7 @@ export const messageV3Response = core.cast.object(
     'subject',
     'body',
     'media',
+    'fallbackMessageId',
     'fallbackOfMessageId',
     'createdAt',
     'updatedAt',
@@ -220,6 +229,7 @@ export const messageV3Request = core.cast.object(
             v == null ? v : messageV3MediaItemRequest.parse(v),
           )
         : (raw['media'] as any),
+      fallbackMessageId: raw['fallbackMessageId'],
       fallbackOfMessageId: raw['fallbackOfMessageId'],
       createdAt: raw['createdAt'],
       updatedAt: raw['updatedAt'],
@@ -237,6 +247,7 @@ export const messageV3Request = core.cast.object(
     'subject',
     'body',
     'media',
+    'fallbackMessageId',
     'fallbackOfMessageId',
     'createdAt',
     'updatedAt',

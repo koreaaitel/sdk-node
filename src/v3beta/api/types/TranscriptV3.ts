@@ -15,7 +15,7 @@ export interface TranscriptV3 {
   status: TranscriptV3Status;
   /** 전사하지 못한 이유입니다. `status`가 `failed`가 아니면 `null`입니다. 새 값이 추가될 수 있습니다.
 
-- `transcription_failed`: 처리하다 실패했습니다. 지원팀에 문의하세요.
+- `transcription_failed`: 처리하다 실패했습니다. 다시 요청해 보고, `409 retry_limit_exceeded`를 받으면 지원팀에 문의하세요.
 - `no_audio`: 녹음 파일에 소리가 없습니다. 다시 요청해도 결과가 같습니다.
 - `no_recording`: 녹음이 없습니다. 다시 요청해도 결과가 같습니다. */
   failureCode: string | null;
