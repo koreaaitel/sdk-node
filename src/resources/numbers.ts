@@ -110,6 +110,7 @@ export class Numbers extends APIResource {
       statusCallback: params.statusCallback,
       statusCallbackEvents: params.statusCallbackEvents,
       dictionaryId: params.dictionaryId,
+      faxEnabled: params.faxEnabled,
     });
     return this._client._put(`${this._basePath}/numbers/${number}`, {
       body,

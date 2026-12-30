@@ -515,6 +515,40 @@ for await (const m of (await client.messages.list()).autoPagingIter()) {
 const detail = await client.messages.get('MG0123456789abcdef');
 ```
 
+### 팩스 (Faxes)
+
+유료 요금제에서 PDF 를 국내 팩스 번호로 보냅니다. 상대가 받은 장마다 38원(부가세 포함)이고, 받기는 무료입니다.
+
+```typescript
+import { readFile, writeFile } from 'node:fs/promises';
+
+const document = await client.faxes.uploadDocument({
+  file: await readFile('estimate.pdf'),
+  filename: 'estimate.pdf',
+});
+
+const fax = await client.faxes.send({
+  from: '07012345678',
+  to: '0212345678',
+  documentId: document.documentId,
+  idempotencyKey: 'order-1024', // 같은 값으로 다시 부르면 두 번 보내지 않습니다
+});
+console.log(fax.faxId, fax.status); // queued
+
+// 결과 확인. 웹훅(fax.sent·fax.failed)으로도 받습니다
+const result = await client.faxes.get(fax.faxId);
+console.log(result.status, result.pages);
+
+// 받은 팩스를 모두 돌며 PDF 저장
+for await (const received of client.faxes.iter({ direction: 'inbound' })) {
+  if (received.status !== 'received') continue;
+  const { data } = await client.faxes.download(received.faxId);
+  await writeFile(`${received.faxId}.pdf`, Buffer.from(data));
+}
+```
+
+쓰던 번호로 팩스를 받으려면 `client.numbers.update('07012345678', { faxEnabled: true })` 로 켭니다. 자세한 내용은 [팩스 문서](https://koreaaitel.com/docs/fax)에 있습니다.
+
 ### 카카오 알림톡 (Kakao)
 
 승인된 템플릿으로 알림톡을 보냅니다. 발송에 필요한 채널·템플릿 ID 는 SDK 로 조회합니다.
