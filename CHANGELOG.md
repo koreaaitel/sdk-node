@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.7.0 (2026-12-31)
 
 - `client.faxes` 로 팩스를 보내고 조회합니다. PDF 를 올려(`uploadDocument`) 보내고(`send`), 목록(`list`·`iter`)과 상태(`get`)를 보고, 문서를 받습니다(`download`).
 - `numbers.update({ faxEnabled: true })` 로 쓰던 번호에서 팩스도 받습니다.
