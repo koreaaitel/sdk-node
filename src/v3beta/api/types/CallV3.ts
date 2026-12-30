@@ -20,6 +20,7 @@ import {
   callV3TransferRequest,
   callV3TransferResponse,
 } from './CallV3Transfer';
+import { CallV3RecordingStatus } from './CallV3RecordingStatus';
 import { CallV3HangupSource } from './CallV3HangupSource';
 import { CallV3TransferStatus } from './CallV3TransferStatus';
 
@@ -27,6 +28,8 @@ export interface CallV3 {
   /** 통화 ID입니다. */
   callId: string;
   /** 통화 상태입니다. 끝난 이유는 `hangup.cause`에 더 자세히 있습니다. 새 값이 추가될 수 있습니다.
+
+한번 끝난 상태는 바뀌지 않습니다.
 
 **진행 중**
 - `queued`: 발신을 기다리는 중
@@ -41,7 +44,9 @@ export interface CallV3 {
 - `canceled`: 받기 전에 건 쪽이 끊음
 - `failed`: 연결하지 못함
 
-**발신자가 먼저 걸어야 하는 통화**(목록에는 나오지 않습니다)
+**발신자가 먼저 걸어야 하는 통화**
+
+아래 상태는 통화 하나를 조회할 때만 나옵니다. 시작하지 못해 `failed`가 된 통화도 같습니다. 발신자가 걸어 와 통화를 시작하면 같은 `callId`로 목록에도 나옵니다.
 - `awaiting_caller`: 발신자가 접속번호로 걸어 오기를 기다리는 중
 - `expired`: 정해진 시각까지 걸어 오지 않아 끝남 */
   status: CallV3Status;
@@ -95,7 +100,7 @@ export interface CallV3 {
   parentCallId: string | null;
   /** 통화 배치로 건 통화면 배치의 ID입니다. 아니면 `null`입니다. */
   batchId: string | null;
-  /** 녹음 정보입니다. */
+  /** 녹음 정보입니다. 파일은 `GET /v3/recordings/{callId}/content`로 받습니다. */
   recording: CallV3Recording;
   /** 통화가 어떻게 끝났는지입니다. 진행 중이거나 기록이 없으면 `null`입니다. */
   hangup: CallV3Hangup | null;
@@ -114,7 +119,11 @@ export namespace CallV3 {
   export const AnsweredBy = CallV3AnsweredBy;
   export interface Recording {
     enabled: CallV3Recording['enabled'];
-    path: CallV3Recording['path'];
+    status: CallV3Recording['status'];
+  }
+  export namespace Recording {
+    export type Status = CallV3RecordingStatus;
+    export const Status = CallV3RecordingStatus;
   }
   export interface Hangup {
     cause: CallV3Hangup['cause'];

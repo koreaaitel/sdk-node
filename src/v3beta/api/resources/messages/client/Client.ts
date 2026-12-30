@@ -57,7 +57,7 @@ export class MessagesClient extends BaseService {
 
   /**
  * 보내고 받은 메시지 목록을 최신순으로 조회합니다. 문자, 알림톡, 브랜드 메시지가 모두 나옵니다.
-메시지 기록은 12개월 동안 보관합니다. 통화 번호를 지정한 API 키로는 쓸 수 없습니다.
+메시지 기록은 12개월 동안 보관합니다. 통화 번호를 지정한 API 키로 요청하면 `403 insufficient_scope`를 받습니다.
 
 **필터**
 - 여러 필터를 함께 쓰면 모두 만족하는 메시지만 조회합니다. 예: `status=failed&direction=outbound`
@@ -66,6 +66,11 @@ export class MessagesClient extends BaseService {
 **다음 페이지**
 - 응답의 `nextCursor` 값을 `cursor`에 넣어 다시 요청하세요. 필터는 그대로 두어야 합니다.
 - `nextCursor`가 `null`이면 마지막 페이지입니다.
+
+**주기적으로 받아 갈 때**
+- 지난번 조회한 시각보다 30분 앞선 시각을 `createdAfter`에 넣으세요. 받은 문자가 늦게 들어올 수 있습니다.
+- `messageId`를 기준으로 저장하면 중복되지 않습니다.
+- `queued`였던 메시지는 `messageId`로 다시 조회하세요.
  * @param {KoreaaitelApi.ListMessagesRequest} request
  * @param {MessagesClient.RequestOptions} [requestOptions] - Request-specific configuration.
  * @returns {Page<KoreaaitelApi.MessageV3, KoreaaitelApi.MessageListV3>} - 메시지 목록입니다. 조건에 맞는 메시지가 없으면 `data`가 빈 배열입니다.
@@ -169,7 +174,7 @@ export class MessagesClient extends BaseService {
   }
 
   /**
-   * 메시지 하나를 조회합니다. 응답은 목록의 메시지와 같은 모양입니다. 통화 번호를 지정한 API 키로는 쓸 수 없습니다.
+   * 메시지 하나를 조회합니다. 응답은 목록의 메시지와 같은 모양입니다. 통화 번호를 지정한 API 키로 요청하면 `403 insufficient_scope`를 받습니다.
    * @param {KoreaaitelApi.GetMessagesRequest} request
    * @param {MessagesClient.RequestOptions} [requestOptions] - Request-specific configuration.
    * @returns {HttpResponsePromise<KoreaaitelApi.MessageV3>} - 메시지 정보입니다.

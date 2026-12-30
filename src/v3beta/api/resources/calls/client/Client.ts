@@ -65,6 +65,13 @@ export class CallsClient extends BaseService {
 **다음 페이지**
 - 응답의 `nextCursor` 값을 `cursor`에 넣어 다시 요청하세요. 필터는 그대로 두어야 합니다.
 - `nextCursor`가 `null`이면 마지막 페이지입니다.
+
+**주기적으로 받아 갈 때**
+- 지난번 조회한 시각보다 4시간 앞선 시각을 `startedAfter`에 넣으세요. 끝난 뒤에야 목록에 나오는 통화가 있습니다.
+- `callId`를 기준으로 저장하면 중복되지 않습니다.
+- 진행 중이던 통화는 `callId`로 다시 조회하세요.
+
+통화 번호를 지정한 API 키는 그 번호의 통화만 받습니다. 모든 통화가 필요하면 번호를 지정하지 않은 키를 쓰세요.
  * @param {KoreaaitelApi.ListCallsRequest} request
  * @param {CallsClient.RequestOptions} [requestOptions] - Request-specific configuration.
  * @returns {Page<KoreaaitelApi.CallV3, KoreaaitelApi.CallListV3>} - 통화 목록입니다. 조건에 맞는 통화가 없으면 `data`가 빈 배열입니다.

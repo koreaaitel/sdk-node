@@ -1,17 +1,27 @@
 import * as core from '../../core';
+import { CallV3RecordingStatus, callV3RecordingStatus } from './CallV3RecordingStatus';
 
 /**
- * 녹음 정보입니다.
+ * 녹음 정보입니다. 파일은 `GET /v3/recordings/{callId}/content`로 받습니다.
  */
 export interface CallV3Recording {
   /** 녹음하도록 설정한 통화인지입니다. 설정 기록이 없는 옛 통화와 아직 시작하지 않은 통화는 `null`입니다.
 
-`true`여도 녹음 파일이 없을 수 있습니다. 파일이 있는지는 `path`로 확인하세요. */
+`true`여도 받지 않은 통화처럼 녹음이 없을 수 있습니다. 받을 수 있는지는 `status`로 확인하세요. */
   enabled: boolean | null;
-  /** 녹음 파일을 받을 수 있는 경로입니다. 파일이 없으면 `null`입니다.
+  /** 녹음 상태입니다. 새 값이 추가될 수 있습니다.
 
-API 주소(`https://api.koreaaitel.com`) 뒤에 붙이고, 같은 인증 정보로 요청하세요. */
-  path: string | null;
+- `pending`: 통화 중이거나 파일을 저장하는 중
+- `completed`: 받을 수 있음
+- `null`: 녹음이 없음. 보관 기간이 지나 지워진 녹음도 포함합니다.
+
+통화 목록에서는 끝난 지 15분이 안 된 통화가 녹음이 없어도 `pending`일 수 있습니다. 정확한 상태는 녹음 조회로 확인하세요. */
+  status: CallV3RecordingStatus | null;
+}
+
+export namespace CallV3Recording {
+  export type Status = CallV3RecordingStatus;
+  export const Status = CallV3RecordingStatus;
 }
 
 /**
@@ -29,16 +39,16 @@ export const callV3RecordingResponse = core.cast.object(
     if (raw === null || raw === undefined) {
       return raw;
     }
-    const __declaredKeys = new Set<string>(['enabled', 'path']);
+    const __declaredKeys = new Set<string>(['enabled', 'status']);
     const __extras: { [key: string]: unknown } = {};
     for (const __key of globalThis.Object.keys(raw as object)) {
       if (!__declaredKeys.has(__key)) {
         __extras[__key] = (raw as { [key: string]: unknown })[__key];
       }
     }
-    return { ...__extras, enabled: raw['enabled'], path: raw['path'] };
+    return { ...__extras, enabled: raw['enabled'], status: raw['status'] };
   },
-  ['enabled', 'path'],
+  ['enabled', 'status'],
 );
 
 /**
@@ -50,7 +60,7 @@ export const callV3RecordingRequest = core.cast.object(
     if (raw === null || raw === undefined) {
       return raw;
     }
-    return { enabled: raw['enabled'], path: raw['path'] };
+    return { enabled: raw['enabled'], status: raw['status'] };
   },
-  ['enabled', 'path'],
+  ['enabled', 'status'],
 );
