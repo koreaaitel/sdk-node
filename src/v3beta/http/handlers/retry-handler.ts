@@ -3,6 +3,17 @@ import { HttpResponse, RequestHandler, HttpMethod } from '../types';
 import { KoreaaitelApiError } from '../errors/throwable-error';
 import { Logger, sanitizeLogUrl } from '../utils/logger';
 
+/** A request that got no response may still have reached the server, so only these are sent again. */
+const SAFE_TO_RESEND = ['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'];
+
+/** A web or Node stream, or an async iterable: sending it consumes it. */
+function isOneShotBody(body: unknown): boolean {
+  if (typeof body !== 'object' || body === null) {
+    return false;
+  }
+  return 'getReader' in body || 'pipe' in body || Symbol.asyncIterator in body;
+}
+
 /**
  * Request handler that automatically retries failed requests.
  * Supports configurable retry attempts, exponential backoff with jitter, and specific status codes or HTTP methods to retry.
@@ -36,7 +47,7 @@ export class RetryHandler implements RequestHandler {
         }
         const delayMs = this.calculateDelay(attempt, request, error);
         this.logRetry(request, attempt, delayMs, error);
-        await this.delay(delayMs);
+        await this.delay(delayMs, request.config.abortSignal);
       }
     }
 
@@ -58,16 +69,32 @@ export class RetryHandler implements RequestHandler {
     const maxAttempts = this.resolveMaxAttempts(request);
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      let delivered = false;
       try {
-        yield* this.next.stream<T>(request);
+        for await (const response of this.next.stream<T>(request)) {
+          delivered = true;
+          yield response;
+        }
         return;
       } catch (error: any) {
-        if (!this.shouldRetry(error, request) || attempt === maxAttempts) {
+        // A retry reopens the stream from the start, which would repeat what the caller already has.
+        // A resumable event stream reconnects in the adapter, so its failures are not retried twice.
+        const reconnects =
+          error?.statusCode === undefined &&
+          request.eventShape?.type === 'sse' &&
+          request.eventShape.resumable === true &&
+          (request.config.stream?.reconnectionEnabled ?? true);
+        if (
+          delivered ||
+          reconnects ||
+          !this.shouldRetry(error, request) ||
+          attempt === maxAttempts
+        ) {
           throw error;
         }
         const delayMs = this.calculateDelay(attempt, request, error);
         this.logRetry(request, attempt, delayMs, error);
-        await this.delay(delayMs);
+        await this.delay(delayMs, request.config.abortSignal);
       }
     }
 
@@ -132,6 +159,16 @@ export class RetryHandler implements RequestHandler {
       'OPTIONS',
     ];
 
+    // No status and a cause: the transport failed before any response arrived.
+    if (error.statusCode === undefined && error.cause !== undefined) {
+      return (
+        !request.config.abortSignal?.aborted &&
+        !isOneShotBody(request.body) &&
+        SAFE_TO_RESEND.includes(request.method) &&
+        httpMethodsToRetry.includes(request.method as HttpMethod)
+      );
+    }
+
     const status = error.statusCode ?? 0;
     const shouldRetryStatus = request.config.retry?.statusCodesToRetry
       ? request.config.retry.statusCodesToRetry.includes(status)
@@ -158,9 +195,9 @@ export class RetryHandler implements RequestHandler {
       return Math.floor(headerDelay);
     }
 
-    const baseDelay = request.config.retry?.delayMs ?? 1000;
+    const baseDelay = request.config.retry?.delayMs ?? 150;
     const backoffFactor = request.config.retry?.backoffFactor ?? 2;
-    const maxDelay = request.config.retry?.maxDelayMs ?? 60000;
+    const maxDelay = request.config.retry?.maxDelayMs ?? 5000;
     const jitter = request.config.retry?.jitterMs ?? 50;
 
     // Calculate exponential backoff: initialDelay * (backoffFactor ^ (attempt - 1))
@@ -171,7 +208,7 @@ export class RetryHandler implements RequestHandler {
 
     // Add jitter: random value between 0 and jitter
     if (jitter > 0) {
-      delay += Math.random() * jitter;
+      delay = Math.min(delay + Math.random() * jitter, maxDelay);
     }
 
     return Math.floor(delay);
@@ -251,17 +288,34 @@ export class RetryHandler implements RequestHandler {
   }
 
   /**
-   * Delays execution for a specified duration before retrying.
+   * Waits before retrying. An aborted signal ends the wait at once.
    * @param delayMs - The delay in milliseconds
+   * @param abortSignal - The caller's signal, if any
    * @returns A promise that resolves after the delay
    */
-  private delay(delayMs: number): Promise<void> {
-    if (delayMs <= 0) {
-      return Promise.resolve();
-    }
-
+  private delay(delayMs: number, abortSignal?: AbortSignal): Promise<void> {
     return new Promise((resolve, reject) => {
-      setTimeout(() => resolve(), delayMs);
+      const onAbort = (): void => {
+        clearTimeout(timeoutId);
+        reject(
+          new KoreaaitelApiError({
+            message: 'The operation was aborted.',
+            cause: abortSignal?.reason,
+          }),
+        );
+      };
+      const timeoutId = setTimeout(
+        () => {
+          abortSignal?.removeEventListener('abort', onAbort);
+          resolve();
+        },
+        Math.max(delayMs, 0),
+      );
+      if (abortSignal?.aborted) {
+        onAbort();
+        return;
+      }
+      abortSignal?.addEventListener('abort', onAbort, { once: true });
     });
   }
 }

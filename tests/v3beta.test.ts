@@ -9,6 +9,11 @@ const CALL = {
   answeredAt: null, endedAt: null, durationSeconds: null, answeredBy: null, parentCallId: null, batchId: null,
   recording: { enabled: null, path: null }, hangup: null, transfer: null, futureField: 1,
 };
+const MESSAGE = {
+  messageId: 'MG1', status: 'failed', failureCode: 'brand_new', deliveryConfirmed: null, type: 'alimtalk', direction: 'outbound',
+  from: '+827000000000', to: '+821000000000', subject: null, body: '본문', media: [{ path: '/v1/x' }], fallbackOfMessageId: null,
+  createdAt: '2026-12-28T08:28:33.000Z', updatedAt: '2026-12-28T08:28:38.000Z',
+};
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
@@ -91,6 +96,35 @@ describe('client.v3beta', () => {
     const none = client(() => json(422, { error: '통화 녹음이 없습니다', code: 'no_recording' }));
     await expect(none.kat.v3beta.transcripts.create({ callId: 'CA1' })).rejects.toBeInstanceOf(KoreaaitelApi.UnprocessableEntityError);
     expect(none.requests).toHaveLength(1);
+  });
+
+  it('메시지 목록은 다음 페이지까지 읽고 단건도 읽는다', async () => {
+    const { kat, requests } = client((url) =>
+      url.pathname === '/v3/messages/MG1'
+        ? json(200, MESSAGE)
+        : json(200, { data: [MESSAGE], nextCursor: url.searchParams.get('cursor') === 'next' ? null : 'next' }),
+    );
+    const found = [];
+    const list = await kat.v3beta.messages.list({ status: ['failed'], type: ['sms', 'alimtalk'], createdAfter: '2026-12-28T00:00:00Z', limit: 1 });
+    for await (const message of list) found.push(message);
+    expect(found).toEqual([MESSAGE, MESSAGE]);
+    expect(requests.map(({ url }) => url.search)).toEqual([
+      '?status=failed&type=sms&type=alimtalk&createdAfter=2026-12-28T00%3A00%3A00Z&limit=1',
+      '?status=failed&type=sms&type=alimtalk&createdAfter=2026-12-28T00%3A00%3A00Z&limit=1&cursor=next',
+    ]);
+    expect(await kat.v3beta.messages.get({ messageId: 'MG1' })).toEqual(MESSAGE);
+  });
+
+  it('ID 는 경로 한 칸으로만 보낸다', async () => {
+    const { kat, requests } = client(() => json(200, MESSAGE));
+    await kat.v3beta.messages.get({ messageId: '../../v1/x?y=1' });
+    expect(requests[0].url.pathname).toBe('/v3/messages/..%2F..%2Fv1%2Fx%3Fy%3D1');
+    for (const value of ['', '.', '..']) {
+      await expect((async () => kat.v3beta.messages.get({ messageId: value }))()).rejects.toThrow();
+      await expect((async () => kat.v3beta.calls.get({ callId: value }))()).rejects.toThrow();
+      await expect((async () => kat.v3beta.transcripts.get({ callId: value }))()).rejects.toThrow();
+    }
+    expect(requests).toHaveLength(1);
   });
 
   it('v1 은 그대로다', () => {

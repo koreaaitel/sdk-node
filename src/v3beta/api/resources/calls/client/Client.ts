@@ -57,23 +57,30 @@ export class CallsClient extends BaseService {
   }
 
   /**
-   * 통화를 최근 시작한 순서로 조회합니다. 서로 다른 조건은 모두 만족해야 하고, 같은 이름을 반복한 값은 하나만 맞으면 됩니다.`nextCursor` 가 `null` 이 아니면 같은 조건에 `cursor` 로 넣어 다음 페이지를 조회합니다.
-   * @param {KoreaaitelApi.ListCallsRequest} request
-   * @param {CallsClient.RequestOptions} [requestOptions] - Request-specific configuration.
-   * @returns {Page<KoreaaitelApi.CallV3, KoreaaitelApi.CallListV3>} - 통화 목록
-   *
-   * @throws {@link KoreaaitelApi.BadRequestError}
-   * @throws {@link KoreaaitelApi.UnauthorizedError}
-   * @throws {@link KoreaaitelApi.ForbiddenError}
-   * @throws {@link KoreaaitelApi.TooManyRequestsError}
-   * @throws {@link KoreaaitelApi.InternalServerError}
-   * @throws {@link KoreaaitelApi.ServiceUnavailableError}
-   * @throws {@link errors.KoreaaitelApiError}
-   * @throws {@link errors.KoreaaitelApiTimeoutError}
-   *
-   * @example
-   *     await client.calls.list()
-   */
+ * 통화 목록을 최신순으로 조회합니다. 통화 기록은 12개월 동안 보관합니다.
+**필터**
+- 여러 필터를 함께 쓰면 모두 만족하는 통화만 조회합니다. 예: `status=completed&direction=outbound`
+- 같은 필터에 값을 여러 개 넣으면 그중 하나라도 맞는 통화를 조회합니다. 예: `status=busy&status=no_answer`
+
+**다음 페이지**
+- 응답의 `nextCursor` 값을 `cursor`에 넣어 다시 요청하세요. 필터는 그대로 두어야 합니다.
+- `nextCursor`가 `null`이면 마지막 페이지입니다.
+ * @param {KoreaaitelApi.ListCallsRequest} request
+ * @param {CallsClient.RequestOptions} [requestOptions] - Request-specific configuration.
+ * @returns {Page<KoreaaitelApi.CallV3, KoreaaitelApi.CallListV3>} - 통화 목록입니다. 조건에 맞는 통화가 없으면 `data`가 빈 배열입니다.
+ *
+ * @throws {@link KoreaaitelApi.BadRequestError}
+ * @throws {@link KoreaaitelApi.UnauthorizedError}
+ * @throws {@link KoreaaitelApi.ForbiddenError}
+ * @throws {@link KoreaaitelApi.TooManyRequestsError}
+ * @throws {@link KoreaaitelApi.InternalServerError}
+ * @throws {@link KoreaaitelApi.ServiceUnavailableError}
+ * @throws {@link errors.KoreaaitelApiError}
+ * @throws {@link errors.KoreaaitelApiTimeoutError}
+ *
+ * @example
+ *     await client.calls.list()
+ */
   public async list(
     request: KoreaaitelApi.ListCallsRequest = {},
     requestOptions?: CallsClient.RequestOptions,
@@ -169,26 +176,30 @@ export class CallsClient extends BaseService {
   }
 
   /**
-   * 통화 하나와 전환 이력 전체를 조회합니다.
-   * @param {KoreaaitelApi.GetCallsRequest} request
-   * @param {CallsClient.RequestOptions} [requestOptions] - Request-specific configuration.
-   * @returns {HttpResponsePromise<KoreaaitelApi.CallDetailV3>} - 통화
-   *
-   * @throws {@link KoreaaitelApi.BadRequestError}
-   * @throws {@link KoreaaitelApi.UnauthorizedError}
-   * @throws {@link KoreaaitelApi.ForbiddenError}
-   * @throws {@link KoreaaitelApi.NotFoundError}
-   * @throws {@link KoreaaitelApi.TooManyRequestsError}
-   * @throws {@link KoreaaitelApi.InternalServerError}
-   * @throws {@link KoreaaitelApi.ServiceUnavailableError}
-   * @throws {@link errors.KoreaaitelApiError}
-   * @throws {@link errors.KoreaaitelApiTimeoutError}
-   *
-   * @example
-   *     await client.calls.get({
-   *         callId: "callId"
-   *     })
-   */
+ * 통화 하나를 조회합니다.
+목록에 없는 세 가지를 더 줍니다.
+- `transfers`: 전환을 시도한 기록 전체
+- `callerAccess`: 발신자가 먼저 걸어야 하는 통화의 접속번호
+- `failureCode`: 발신자가 먼저 걸어야 하는 통화를 시작하지 못한 이유
+ * @param {KoreaaitelApi.GetCallsRequest} request
+ * @param {CallsClient.RequestOptions} [requestOptions] - Request-specific configuration.
+ * @returns {HttpResponsePromise<KoreaaitelApi.CallDetailV3>} - 통화 정보입니다.
+ *
+ * @throws {@link KoreaaitelApi.BadRequestError}
+ * @throws {@link KoreaaitelApi.UnauthorizedError}
+ * @throws {@link KoreaaitelApi.ForbiddenError}
+ * @throws {@link KoreaaitelApi.NotFoundError}
+ * @throws {@link KoreaaitelApi.TooManyRequestsError}
+ * @throws {@link KoreaaitelApi.InternalServerError}
+ * @throws {@link KoreaaitelApi.ServiceUnavailableError}
+ * @throws {@link errors.KoreaaitelApiError}
+ * @throws {@link errors.KoreaaitelApiTimeoutError}
+ *
+ * @example
+ *     await client.calls.get({
+ *         callId: "callId"
+ *     })
+ */
   get(
     request: KoreaaitelApi.GetCallsRequest,
     requestOptions?: CallsClient.RequestOptions,

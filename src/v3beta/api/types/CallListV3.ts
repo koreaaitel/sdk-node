@@ -2,8 +2,9 @@ import * as core from '../../core';
 import { CallV3, callV3, callV3Request, callV3Response } from './CallV3';
 
 export interface CallListV3 {
+  /** 통화 목록입니다. 최근에 시작한 통화가 먼저 나옵니다. */
   data: CallV3[];
-  /** 다음 페이지 커서입니다. `null` 이면 마지막 페이지입니다. */
+  /** 다음 페이지를 조회할 때 `cursor`에 넣는 값입니다. 마지막 페이지면 `null`입니다. */
   nextCursor: string | null;
 }
 

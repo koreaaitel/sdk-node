@@ -13,6 +13,8 @@ const DEFAULT_BACKOFF_FACTOR = 2;
 const DEFAULT_JITTER_MS = 50;
 const MAX_RETRY_AFTER_DELAY_MS = 60000;
 const RETRYABLE_STATUS_CODES = [408, 429];
+/** A request that got no response may still have reached the server, so only these are sent again. */
+const SAFE_TO_RESEND = ['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'];
 
 /**
  * The subset of the SDK's resolved `BaseClientOptions` that `makePassthroughRequest` needs. A
@@ -97,7 +99,8 @@ export async function makePassthroughRequest(
 
     // A one-shot AbortSignal.timeout() stays aborted forever once it fires — rebuild the whole
     // composed signal fresh per attempt, or a retry after a timeout would reject instantly.
-    const timeoutSignal = timeoutMs !== undefined ? AbortSignal.timeout(timeoutMs) : undefined;
+    const timeout = timeoutMs !== undefined ? startPassthroughTimeout(timeoutMs) : undefined;
+    const timeoutSignal = timeout?.signal;
     const { signal, dispose } = combinePassthroughSignals(
       init?.signal ?? undefined,
       requestOptions?.abortSignal,
@@ -109,15 +112,14 @@ export async function makePassthroughRequest(
     }
 
     let response: Response;
+    let returned = false;
     try {
       try {
         response = await fetchImpl(requestInput, { ...init, headers, signal });
       } catch (error) {
-        const retriable = isTimeoutFailure(
-          timeoutSignal,
-          init?.signal,
-          requestOptions?.abortSignal,
-        );
+        const retriable =
+          SAFE_TO_RESEND.includes(method.toUpperCase()) &&
+          isNoResponseFailure(error, timeoutSignal, init?.signal, requestOptions?.abortSignal);
         if (attempt === maxAttempts || !retriable) {
           if (log.isError()) {
             log.error(
@@ -132,7 +134,7 @@ export async function makePassthroughRequest(
             `HTTP Retry: attempt=${attempt} delayMs=${delayMs} url=${logUrl} reason=${error instanceof Error ? error.message : String(error)}`,
           );
         }
-        await passthroughDelay(delayMs);
+        await passthroughDelay(delayMs, init?.signal ?? undefined, requestOptions?.abortSignal);
         continue;
       }
 
@@ -153,6 +155,7 @@ export async function makePassthroughRequest(
         if (response.status >= 400 && log.isError()) {
           log.error(`HTTP Error: status=${response.status} url=${responseUrl()}`);
         }
+        returned = true;
         return response;
       }
       const delayMs = (() => {
@@ -166,19 +169,36 @@ export async function makePassthroughRequest(
           `HTTP Retry: attempt=${attempt} delayMs=${delayMs} url=${responseUrl()} reason=status=${response.status}`,
         );
       }
-      await passthroughDelay(delayMs);
+      await passthroughDelay(delayMs, init?.signal ?? undefined, requestOptions?.abortSignal);
     } finally {
-      dispose();
+      timeout?.clear();
+      // A returned response may still be streaming, so the caller's signal stays connected to it.
+      if (!returned) {
+        dispose();
+      }
     }
   }
   throw new Error('Passthrough request failed after retrying.');
 }
 
-function isTimeoutFailure(
+/** Unlike AbortSignal.timeout(), can be stopped once the response arrives, so its body is not cut off. */
+function startPassthroughTimeout(timeoutMs: number): { signal: AbortSignal; clear: () => void } {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(
+    () => controller.abort(new DOMException('The operation timed out.', 'TimeoutError')),
+    timeoutMs,
+  );
+  return { signal: controller.signal, clear: () => clearTimeout(timeoutId) };
+}
+
+/** The SDK's own timeout, or the `TypeError` fetch() throws for a network failure. */
+function isNoResponseFailure(
+  error: unknown,
   timeoutSignal: AbortSignal | undefined,
   ...callerSignals: (AbortSignal | null | undefined)[]
 ): boolean {
-  return timeoutSignal?.aborted === true && !callerSignals.some((signal) => signal?.aborted);
+  const failed = timeoutSignal?.aborted === true || error instanceof TypeError;
+  return failed && !callerSignals.some((signal) => signal?.aborted);
 }
 
 /**
@@ -316,9 +336,9 @@ function mergeHeadersInto(
  * Combines any number of caller/internal signals (a raw `RequestInit.signal`, `requestOptions.
  * abortSignal`, an internally-computed timeout signal) into one signal that aborts when any of
  * them fires — so a caller-supplied `init.signal` isn't silently dropped just because the SDK
- * also has its own timeout/abort inputs to account for. `AbortSignal.any` isn't used since this
- * repo's supported TypeScript `lib.dom.d.ts` doesn't declare it; this listener-based version is
- * equivalent.
+ * also has its own timeout/abort inputs to account for. `AbortSignal.any` is used where the runtime
+ * has it, though not every supported TypeScript `lib.dom.d.ts` declares it; elsewhere listeners
+ * stand in for it.
  */
 function combinePassthroughSignals(...signals: (AbortSignal | undefined)[]): {
   signal: AbortSignal | undefined;
@@ -330,6 +350,12 @@ function combinePassthroughSignals(...signals: (AbortSignal | undefined)[]): {
   }
   if (present.length === 1) {
     return { signal: present[0], dispose: () => {} };
+  }
+
+  const anySignal = (AbortSignal as unknown as { any?: (signals: AbortSignal[]) => AbortSignal })
+    .any;
+  if (typeof anySignal === 'function') {
+    return { signal: anySignal.call(AbortSignal, present), dispose: () => {} };
   }
 
   const controller = new AbortController();
@@ -355,9 +381,32 @@ function calculatePassthroughBackoff(attempt: number): number {
     DEFAULT_DELAY_MS * Math.pow(DEFAULT_BACKOFF_FACTOR, attempt - 1),
     DEFAULT_MAX_DELAY_MS,
   );
-  return Math.floor(delayMs + Math.random() * DEFAULT_JITTER_MS);
+  return Math.floor(Math.min(delayMs + Math.random() * DEFAULT_JITTER_MS, DEFAULT_MAX_DELAY_MS));
 }
 
-function passthroughDelay(delayMs: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, delayMs));
+/** Waits before retrying, rejecting as soon as one of the caller's signals aborts. */
+async function passthroughDelay(
+  delayMs: number,
+  ...signals: (AbortSignal | undefined)[]
+): Promise<void> {
+  const { signal, dispose } = combinePassthroughSignals(...signals);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      if (signal?.aborted) {
+        reject(signal.reason);
+        return;
+      }
+      const onAbort = (): void => {
+        clearTimeout(timeoutId);
+        reject(signal?.reason);
+      };
+      const timeoutId = setTimeout(() => {
+        signal?.removeEventListener('abort', onAbort);
+        resolve();
+      }, delayMs);
+      signal?.addEventListener('abort', onAbort, { once: true });
+    });
+  } finally {
+    dispose();
+  }
 }

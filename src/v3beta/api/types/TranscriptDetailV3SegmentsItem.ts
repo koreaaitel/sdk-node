@@ -1,11 +1,13 @@
 import * as core from '../../core';
 
 export interface TranscriptDetailV3SegmentsItem {
-  /** 말한 사람을 구분하는 값입니다. `speaker_0`, `speaker_1` 처럼 늘어납니다. 2026년 8월 이전 전사는 `agent`, `customer` 입니다. 고객과 상담원 중 누구인지는 보장하지 않습니다. */
+  /** 말한 사람을 구분하는 값입니다. `speaker_0`, `speaker_1`처럼 번호가 붙습니다. 어느 쪽이 고객인지는 알 수 없습니다.
+
+2026년 8월 이전 전사는 `agent`와 `customer`입니다. 이 값도 실제와 다를 수 있습니다. */
   speaker: string;
-  /** 녹음이 시작된 뒤 말을 시작한 시점(초)입니다. */
+  /** 말을 시작한 시점입니다. 녹음이 시작된 뒤 몇 초인지입니다. */
   startSeconds: number;
-  /** 녹음이 시작된 뒤 말을 끝낸 시점(초)입니다. */
+  /** 말을 끝낸 시점입니다. 녹음이 시작된 뒤 몇 초인지입니다. */
   endSeconds: number;
   /** 말한 내용입니다. */
   text: string;

@@ -1,6 +1,6 @@
 import * as core from '../../../../core';
 
-export const ListCallsRequestStatusItem = {
+export const CallStatusFilter = {
   Queued: 'queued',
   Ringing: 'ringing',
   InProgress: 'in_progress',
@@ -12,7 +12,6 @@ export const ListCallsRequestStatusItem = {
   Failed: 'failed',
 } as const;
 
-export type ListCallsRequestStatusItem =
-  (typeof ListCallsRequestStatusItem)[keyof typeof ListCallsRequestStatusItem];
+export type CallStatusFilter = (typeof CallStatusFilter)[keyof typeof CallStatusFilter];
 
-export const listCallsRequestStatusItem = core.cast.identity<ListCallsRequestStatusItem>();
+export const callStatusFilter = core.cast.identity<CallStatusFilter>();

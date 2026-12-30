@@ -1,9 +1,16 @@
 import * as core from '../../core';
 
+/**
+ * 녹음 정보입니다.
+ */
 export interface CallDetailV3Recording {
-  /** 녹음하도록 설정된 통화였는지입니다. 기록이 없으면 null 입니다. */
+  /** 녹음하도록 설정한 통화인지입니다. 설정 기록이 없는 옛 통화와 아직 시작하지 않은 통화는 `null`입니다.
+
+`true`여도 녹음 파일이 없을 수 있습니다. 파일이 있는지는 `path`로 확인하세요. */
   enabled: boolean | null;
-  /** 녹음 파일 경로입니다. 전체 주소가 아니므로 API 주소 뒤에 붙이고, 같은 인증 정보로 받으세요. 받은 값을 그대로 쓰세요. 파일이 없으면 null 입니다. */
+  /** 녹음 파일을 받을 수 있는 경로입니다. 파일이 없으면 `null`입니다.
+
+API 주소(`https://api.koreaaitel.com`) 뒤에 붙이고, 같은 인증 정보로 요청하세요. */
   path: string | null;
 }
 
