@@ -1,6 +1,10 @@
 import { CallNumberFilter } from '../../../../types/CallNumberFilter';
 import { MessageStatusFilter, messageStatusFilter } from '../../types/MessageStatusFilter';
 import { MessageTypeFilter, messageTypeFilter } from '../../types/MessageTypeFilter';
+import {
+  MessageTextFormatFilter,
+  messageTextFormatFilter,
+} from '../../types/MessageTextFormatFilter';
 import { MessageDirectionFilter, messageDirectionFilter } from '../../types/MessageDirectionFilter';
 
 export interface ListMessagesRequest {
@@ -37,15 +41,21 @@ export interface ListMessagesRequest {
    */
   status?: MessageStatusFilter | MessageStatusFilter[];
   /**
-   * 메시지 종류입니다. 값을 여러 개 넣으면 그중 하나라도 맞는 메시지를 조회합니다. 예: `type=sms&type=lms`
+   * 메시지 종류입니다. 값을 여러 개 넣으면 그중 하나라도 맞는 메시지를 조회합니다. 예: `type=text&type=alimtalk`
    *
-   * - `sms`: 짧은 문자
-   * - `lms`: 긴 문자
-   * - `mms`: 이미지를 넣을 수 있는 문자
+   * - `text`: 문자
    * - `alimtalk`: 카카오 알림톡
    * - `brand_message`: 카카오 브랜드 메시지
    */
   type?: MessageTypeFilter | MessageTypeFilter[];
+  /**
+   * 문자의 형식입니다. 넣으면 문자만 조회합니다. 값을 여러 개 넣으면 그중 하나라도 맞는 메시지를 조회합니다. 예: `textFormat=sms&textFormat=lms`
+   *
+   * - `sms`: 짧은 문자
+   * - `lms`: 긴 문자
+   * - `mms`: 이미지를 넣을 수 있는 문자
+   */
+  textFormat?: MessageTextFormatFilter | MessageTextFormatFilter[];
   /**
    * 메시지 방향입니다.
    *

@@ -18,6 +18,7 @@ export { KoreaaitelApiError, KoreaaitelApiTimeoutError } from './errors';
 export {
   BadRequestError,
   UnauthorizedError,
+  PaymentRequiredError,
   ForbiddenError,
   NotFoundError,
   ConflictError,

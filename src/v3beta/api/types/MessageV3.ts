@@ -3,12 +3,26 @@ import { MessageV3Status, messageV3Status } from './MessageV3Status';
 import { MessageV3Type, messageV3Type } from './MessageV3Type';
 import { MessageV3Direction, messageV3Direction } from './MessageV3Direction';
 import {
-  MessageV3MediaItem,
-  messageV3MediaItem,
-  messageV3MediaItemRequest,
-  messageV3MediaItemResponse,
-} from './MessageV3MediaItem';
-import { MessageV3Media } from './MessageV3Media';
+  MessageV3Text,
+  messageV3Text,
+  messageV3TextRequest,
+  messageV3TextResponse,
+} from './MessageV3Text';
+import {
+  MessageV3Alimtalk,
+  messageV3Alimtalk,
+  messageV3AlimtalkRequest,
+  messageV3AlimtalkResponse,
+} from './MessageV3Alimtalk';
+import {
+  MessageV3BrandMessage,
+  messageV3BrandMessage,
+  messageV3BrandMessageRequest,
+  messageV3BrandMessageResponse,
+} from './MessageV3BrandMessage';
+import { MessageV3TextFormat } from './MessageV3TextFormat';
+import { MessageV3TextMedia } from './MessageV3TextMedia';
+import { MessageV3TextMediaItem } from './MessageV3TextMediaItem';
 
 export interface MessageV3 {
   /** 메시지 ID입니다. */
@@ -68,13 +82,11 @@ export interface MessageV3 {
 
 `false`면 보낸 것까지만 확인했습니다. 상대가 받았는지는 알 수 없습니다. */
   deliveryConfirmed: boolean | null;
-  /** 메시지 종류입니다. 새 값이 추가될 수 있습니다.
+  /** 메시지 종류입니다. 내용은 종류와 같은 이름의 필드에 있습니다. 새 값이 추가될 수 있습니다.
 
-- `sms`: 짧은 문자
-- `lms`: 긴 문자
-- `mms`: 이미지를 넣을 수 있는 문자
-- `alimtalk`: 카카오 알림톡
-- `brand_message`: 카카오 브랜드 메시지 */
+- `text`: 문자. 내용은 `text`에 있습니다.
+- `alimtalk`: 카카오 알림톡. 내용은 `alimtalk`에 있습니다.
+- `brand_message`: 카카오 브랜드 메시지. 내용은 `brandMessage`에 있습니다. */
   type: MessageV3Type;
   /** 메시지 방향입니다.
 
@@ -91,14 +103,12 @@ export interface MessageV3 {
 
 바꿀 수 없는 값은 그대로 줍니다. */
   to: string;
-  /** 제목입니다. 제목이 없으면 `null`입니다. */
-  subject: string | null;
-  /** 본문입니다. 본문이 없으면 `null`입니다.
-
-알림톡과 브랜드 메시지는 변수를 채운 본문입니다. 버튼과 강조 문구는 들어 있지 않습니다. */
-  body: string | null;
-  /** 첨부 파일입니다. 첨부가 없으면 빈 배열입니다. 브랜드 메시지의 이미지는 들어 있지 않습니다. */
-  media: MessageV3MediaItem[];
+  /** 문자의 내용입니다. 다른 종류의 메시지면 `null`입니다. */
+  text: MessageV3Text | null;
+  /** 알림톡의 내용입니다. 다른 종류의 메시지면 `null`입니다. */
+  alimtalk: MessageV3Alimtalk | null;
+  /** 브랜드 메시지의 내용입니다. 다른 종류의 메시지면 `null`입니다. */
+  brandMessage: MessageV3BrandMessage | null;
   /** 이 알림톡을 보내지 못해 대신 보낸 문자의 ID입니다. 대신 보낸 문자가 없으면 `null`입니다.
 
 값이 있으면 받는 사람에게 문자가 갔을 수 있습니다. 다시 보내기 전에 그 문자의 상태를 확인하세요. */
@@ -118,9 +128,29 @@ export namespace MessageV3 {
   export const Type = MessageV3Type;
   export type Direction = MessageV3Direction;
   export const Direction = MessageV3Direction;
-  export type Media = MessageV3Media;
-  export namespace Media {
-    export type Item = MessageV3MediaItem;
+  export interface Text {
+    format: MessageV3Text['format'];
+    subject: MessageV3Text['subject'];
+    body: MessageV3Text['body'];
+    media: MessageV3Text['media'];
+  }
+  export namespace Text {
+    export type Format = MessageV3TextFormat;
+    export const Format = MessageV3TextFormat;
+    export type Media = MessageV3TextMedia;
+    export namespace Media {
+      export type Item = MessageV3TextMediaItem;
+    }
+  }
+  export interface Alimtalk {
+    channelId: MessageV3Alimtalk['channelId'];
+    templateId: MessageV3Alimtalk['templateId'];
+    body: MessageV3Alimtalk['body'];
+  }
+  export interface BrandMessage {
+    channelId: MessageV3BrandMessage['channelId'];
+    templateId: MessageV3BrandMessage['templateId'];
+    body: MessageV3BrandMessage['body'];
   }
 }
 
@@ -148,9 +178,9 @@ export const messageV3Response = core.cast.object(
       'direction',
       'from',
       'to',
-      'subject',
-      'body',
-      'media',
+      'text',
+      'alimtalk',
+      'brandMessage',
       'fallbackMessageId',
       'fallbackOfMessageId',
       'createdAt',
@@ -172,13 +202,15 @@ export const messageV3Response = core.cast.object(
       direction: raw['direction'],
       from: raw['from'],
       to: raw['to'],
-      subject: raw['subject'],
-      body: raw['body'],
-      media: Array.isArray(raw['media'])
-        ? (raw['media'] as any[]).map((v: any) =>
-            v == null ? v : messageV3MediaItemResponse.parse(v),
-          )
-        : (raw['media'] as any),
+      text: raw['text'] == null ? raw['text'] : messageV3TextResponse.parse(raw['text']),
+      alimtalk:
+        raw['alimtalk'] == null
+          ? raw['alimtalk']
+          : messageV3AlimtalkResponse.parse(raw['alimtalk']),
+      brandMessage:
+        raw['brandMessage'] == null
+          ? raw['brandMessage']
+          : messageV3BrandMessageResponse.parse(raw['brandMessage']),
       fallbackMessageId: raw['fallbackMessageId'],
       fallbackOfMessageId: raw['fallbackOfMessageId'],
       createdAt: raw['createdAt'],
@@ -194,9 +226,9 @@ export const messageV3Response = core.cast.object(
     'direction',
     'from',
     'to',
-    'subject',
-    'body',
-    'media',
+    'text',
+    'alimtalk',
+    'brandMessage',
     'fallbackMessageId',
     'fallbackOfMessageId',
     'createdAt',
@@ -222,13 +254,13 @@ export const messageV3Request = core.cast.object(
       direction: raw['direction'],
       from: raw['from'],
       to: raw['to'],
-      subject: raw['subject'],
-      body: raw['body'],
-      media: Array.isArray(raw['media'])
-        ? (raw['media'] as any[]).map((v: any) =>
-            v == null ? v : messageV3MediaItemRequest.parse(v),
-          )
-        : (raw['media'] as any),
+      text: raw['text'] == null ? raw['text'] : messageV3TextRequest.parse(raw['text']),
+      alimtalk:
+        raw['alimtalk'] == null ? raw['alimtalk'] : messageV3AlimtalkRequest.parse(raw['alimtalk']),
+      brandMessage:
+        raw['brandMessage'] == null
+          ? raw['brandMessage']
+          : messageV3BrandMessageRequest.parse(raw['brandMessage']),
       fallbackMessageId: raw['fallbackMessageId'],
       fallbackOfMessageId: raw['fallbackOfMessageId'],
       createdAt: raw['createdAt'],
@@ -244,9 +276,9 @@ export const messageV3Request = core.cast.object(
     'direction',
     'from',
     'to',
-    'subject',
-    'body',
-    'media',
+    'text',
+    'alimtalk',
+    'brandMessage',
     'fallbackMessageId',
     'fallbackOfMessageId',
     'createdAt',

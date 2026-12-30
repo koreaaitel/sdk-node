@@ -1,9 +1,7 @@
 import * as core from '../../core';
 
 export const MessageV3Type = {
-  Sms: 'sms',
-  Lms: 'lms',
-  Mms: 'mms',
+  Text: 'text',
   Alimtalk: 'alimtalk',
   BrandMessage: 'brand_message',
 } as const;

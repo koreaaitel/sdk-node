@@ -18,7 +18,8 @@ import { KoreaaitelApiEnvironment } from '../../../../http/environment';
 import { MessageListV3, messageListV3Response } from '../../../types/MessageListV3';
 import { ErrorV3 } from '../../../types/ErrorV3';
 import { MessageV3, messageV3, messageV3Response } from '../../../types/MessageV3';
-import { GetMessagesRequest, ListMessagesRequest } from './requests';
+import { CreateMessagesRequest, GetMessagesRequest, ListMessagesRequest } from './requests';
+import { createMessagesRequestRequest } from '../types/CreateMessagesRequest';
 
 export declare namespace MessagesClient {
   export type Options = Partial<BaseClientOptions>;
@@ -33,6 +34,8 @@ export declare namespace MessagesClient {
 export class MessagesClient extends BaseService {
   protected listConfig?: Partial<BaseClientOptions>;
 
+  protected createConfig?: Partial<BaseClientOptions>;
+
   protected getConfig?: Partial<BaseClientOptions>;
 
   /**
@@ -42,6 +45,16 @@ export class MessagesClient extends BaseService {
    */
   protected setListConfig(config: Partial<BaseClientOptions>): this {
     this.listConfig = config;
+    return this;
+  }
+
+  /**
+   * Sets method-level configuration for create.
+   * @param config - Partial configuration to override service-level defaults
+   * @returns This service instance for method chaining
+   */
+  protected setCreateConfig(config: Partial<BaseClientOptions>): this {
+    this.createConfig = config;
     return this;
   }
 
@@ -61,7 +74,7 @@ export class MessagesClient extends BaseService {
 
 **필터**
 - 여러 필터를 함께 쓰면 모두 만족하는 메시지만 조회합니다. 예: `status=failed&direction=outbound`
-- 같은 필터에 값을 여러 개 넣으면 그중 하나라도 맞는 메시지를 조회합니다. 예: `type=sms&type=lms`
+- 같은 필터에 값을 여러 개 넣으면 그중 하나라도 맞는 메시지를 조회합니다. 예: `type=text&type=alimtalk`
 
 **다음 페이지**
 - 응답의 `nextCursor` 값을 `cursor`에 넣어 다시 요청하세요. 필터는 그대로 두어야 합니다.
@@ -147,6 +160,10 @@ export class MessagesClient extends BaseService {
         value: request.type,
       })
       .addQueryParam({
+        key: 'textFormat',
+        value: request.textFormat,
+      })
+      .addQueryParam({
         key: 'direction',
         value: request.direction,
       })
@@ -171,6 +188,98 @@ export class MessagesClient extends BaseService {
     return this.client.loadCursorPaginated<KoreaaitelApi.MessageListV3, KoreaaitelApi.MessageV3>(
       _request,
     );
+  }
+
+  /**
+ * 문자나 카카오 알림톡을 한 사람에게 보냅니다.
+`type`에 종류를 넣고, 같은 이름의 필드에 내용을 넣으세요.
+- `text`: 문자
+- `alimtalk`: 카카오 알림톡
+
+`201`은 보내기로 기록했다는 뜻입니다. 상대가 받았는지는 `GET /v3/messages/{messageId}`로 확인하세요.
+
+**두 번 보내지 않으려면**
+- 메시지마다 새 `Idempotency-Key`를 넣으세요. 응답이 없거나 `5xx`면 같은 키로 다시 보내세요.
+- 키는 24시간 동안 유지됩니다. 그 뒤에 같은 키로 보내면 새 메시지로 보냅니다.
+- 키 없이 보냈다면 1분쯤 기다린 뒤 메시지 목록에서 보냈는지 확인하세요.
+ * @param {KoreaaitelApi.CreateMessagesRequest} request
+ * @param {MessagesClient.RequestOptions} [requestOptions] - Request-specific configuration.
+ * @returns {HttpResponsePromise<KoreaaitelApi.MessageV3>} - 메시지를 보내기로 기록했습니다.
+ *
+ * @throws {@link KoreaaitelApi.BadRequestError}
+ * @throws {@link KoreaaitelApi.UnauthorizedError}
+ * @throws {@link KoreaaitelApi.PaymentRequiredError}
+ * @throws {@link KoreaaitelApi.ForbiddenError}
+ * @throws {@link KoreaaitelApi.NotFoundError}
+ * @throws {@link KoreaaitelApi.ConflictError}
+ * @throws {@link KoreaaitelApi.UnprocessableEntityError}
+ * @throws {@link KoreaaitelApi.TooManyRequestsError}
+ * @throws {@link KoreaaitelApi.InternalServerError}
+ * @throws {@link KoreaaitelApi.ServiceUnavailableError}
+ * @throws {@link errors.KoreaaitelApiError}
+ * @throws {@link errors.KoreaaitelApiTimeoutError}
+ *
+ * @example
+ *     await client.messages.create({
+ *         from: "from",
+ *         to: "to",
+ *         type: "text"
+ *     })
+ */
+  create(
+    request: KoreaaitelApi.CreateMessagesRequest,
+    requestOptions?: MessagesClient.RequestOptions,
+  ): HttpResponsePromise<KoreaaitelApi.MessageV3> {
+    return HttpResponsePromise.fromPromise(this.__create(request, requestOptions));
+  }
+  private async __create(
+    request: KoreaaitelApi.CreateMessagesRequest,
+    requestOptions?: MessagesClient.RequestOptions,
+  ): Promise<WithRawResponse<KoreaaitelApi.MessageV3>> {
+    const resolvedConfig = this.getResolvedConfig(this.createConfig, requestOptions);
+    const resolvedBaseUrl = await Supplier.get(
+      resolvedConfig.baseUrl ?? resolvedConfig.environment,
+    );
+    const resolvedHeaders = await resolveHeaders(resolvedConfig.headers);
+    const _request = new RequestBuilder()
+      .setConfig({ ...resolvedConfig, headers: resolvedHeaders })
+      .setBaseUrl(resolvedBaseUrl)
+      .setMethod('POST')
+      .setPath('/v3/messages')
+      .setRequestSchema(createMessagesRequestRequest)
+      .addAuthHeaders(
+        await resolveAuthHeaders(
+          resolvedConfig,
+          async () =>
+            requireCredential(
+              await Supplier.get(resolvedConfig?.token),
+              "Please provide 'token' when initializing the client",
+            ),
+          'Bearer',
+        ),
+      )
+      .setRequestContentType(ContentType.Json)
+      .addResponse({
+        schema: messageV3Response,
+        contentType: ContentType.Json,
+        status: 201,
+      })
+      .addHeaderParam({
+        key: 'Idempotency-Key',
+        value: request['Idempotency-Key'],
+      })
+      .addHeaderParam({ key: 'Content-Type', value: 'application/json' })
+      .addBody({
+        from: request.from,
+        to: request.to,
+        type: request.type,
+        text: request.text,
+        alimtalk: request.alimtalk,
+        fallback: request.fallback,
+        managedNumber: request.managedNumber,
+      })
+      .build();
+    return this.client.callWithRawResponse<KoreaaitelApi.MessageV3>(_request);
   }
 
   /**

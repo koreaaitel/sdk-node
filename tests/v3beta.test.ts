@@ -13,7 +13,7 @@ const CALL = {
 };
 const MESSAGE = {
   messageId: 'MG1', status: 'failed', failureCode: 'brand_new', deliveryConfirmed: null, type: 'alimtalk', direction: 'outbound',
-  from: '+827000000000', to: '+821000000000', subject: null, body: '본문', media: [{ path: '/v1/x' }], fallbackMessageId: 'MG2', fallbackOfMessageId: null,
+  from: '+827000000000', to: '+821000000000', text: null, alimtalk: { channelId: 'ch', templateId: null, body: '본문' }, brandMessage: null, fallbackMessageId: 'MG2', fallbackOfMessageId: null,
   createdAt: '2026-12-28T08:28:33.000Z', updatedAt: '2026-12-28T08:28:38.000Z',
 };
 const json = (status: number, body: unknown) =>
@@ -107,14 +107,40 @@ describe('client.v3beta', () => {
         : json(200, { data: [MESSAGE], nextCursor: url.searchParams.get('cursor') === 'next' ? null : 'next' }),
     );
     const found = [];
-    const list = await kat.v3beta.messages.list({ status: ['failed'], type: ['sms', 'alimtalk'], createdAfter: '2026-12-28T00:00:00Z', limit: 1 });
+    const list = await kat.v3beta.messages.list({ status: ['failed'], type: ['text', 'alimtalk'], textFormat: ['sms'], createdAfter: '2026-12-28T00:00:00Z', limit: 1 });
     for await (const message of list) found.push(message);
     expect(found).toEqual([MESSAGE, MESSAGE]);
     expect(requests.map(({ url }) => url.search)).toEqual([
-      '?status=failed&type=sms&type=alimtalk&createdAfter=2026-12-28T00%3A00%3A00Z&limit=1',
-      '?status=failed&type=sms&type=alimtalk&createdAfter=2026-12-28T00%3A00%3A00Z&limit=1&cursor=next',
+      '?status=failed&type=text&type=alimtalk&textFormat=sms&createdAfter=2026-12-28T00%3A00%3A00Z&limit=1',
+      '?status=failed&type=text&type=alimtalk&textFormat=sms&createdAfter=2026-12-28T00%3A00%3A00Z&limit=1&cursor=next',
     ]);
     expect(await kat.v3beta.messages.get({ messageId: 'MG1' })).toEqual(MESSAGE);
+  });
+
+  it('메시지를 보낸다', async () => {
+    const text = { format: 'sms', subject: null, body: '본문', media: [] };
+    const sent = { ...MESSAGE, status: 'queued', type: 'text', text, alimtalk: null };
+    const { kat, requests } = client(() => json(201, sent));
+    const number = { from: '07000000000', to: '01000000000' };
+    expect(await kat.v3beta.messages.create({ ...number, type: 'text', text: { body: '본문' }, 'Idempotency-Key': 'key-1' })).toEqual(sent);
+    const alimtalk = { channelId: 'ch', templateId: 'tp', variables: { 고객명: '홍길동' } };
+    await kat.v3beta.messages.create({ ...number, type: 'alimtalk', alimtalk, fallback: { type: 'text' } });
+    // 넣지 않은 필드는 보내지 않는다. 서버는 null 을 받지 않는다.
+    expect(requests.map(({ body }) => body)).toEqual([
+      { ...number, type: 'text', text: { body: '본문' } },
+      { ...number, type: 'alimtalk', alimtalk, fallback: { type: 'text' } },
+    ]);
+    expect(requests[0].headers.get('idempotency-key')).toBe('key-1');
+    expect(requests[1].headers.has('idempotency-key')).toBe(false);
+  });
+
+  it('메시지 보내기는 5xx 에도 다시 보내지 않는다. 키 없이 다시 보내면 두 번 나갈 수 있다', async () => {
+    for (const options of [{}, { maxRetries: 5 }]) {
+      const { kat, requests } = client(() => json(503, { error: '잠시 뒤', code: 'temporarily_unavailable' }), options);
+      const sending = kat.v3beta.messages.create({ from: '07000000000', to: '01000000000', type: 'text', text: { body: '본문' } });
+      await expect(sending).rejects.toBeInstanceOf(KoreaaitelApi.ServiceUnavailableError);
+      expect(requests).toHaveLength(1);
+    }
   });
 
   it('ID 는 경로 한 칸으로만 보낸다', async () => {

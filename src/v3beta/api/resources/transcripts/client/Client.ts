@@ -131,6 +131,7 @@ export class TranscriptsClient extends BaseService {
         contentType: ContentType.Json,
         status: 201,
       })
+      .setDeclaredErrorStatuses([400, 401, 403, 404, 409, 422, 429, 500, 503])
       .addHeaderParam({
         key: 'Idempotency-Key',
         value: request['Idempotency-Key'],

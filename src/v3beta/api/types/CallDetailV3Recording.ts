@@ -18,7 +18,9 @@ export interface CallDetailV3Recording {
 - `completed`: 받을 수 있음
 - `null`: 녹음이 없음. 보관 기간이 지나 지워진 녹음도 포함합니다.
 
-통화 목록에서는 끝난 지 15분이 안 된 통화가 녹음이 없어도 `pending`일 수 있습니다. 정확한 상태는 녹음 조회로 확인하세요. */
+통화 목록의 값은 어림값입니다. 정확한 상태는 녹음 조회로 확인하세요.
+- 끝난 지 15분이 안 된 통화는 녹음이 없어도 `pending`일 수 있습니다.
+- 드물게 녹음하고 있는 통화가 `null`일 수 있습니다. 파일을 저장하면 `completed`가 됩니다. */
   status: CallDetailV3RecordingStatus | null;
 }
 
