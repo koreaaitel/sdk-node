@@ -1,3 +1,11 @@
 export { MessageStatusFilter } from './MessageStatusFilter';
 export { MessageTypeFilter } from './MessageTypeFilter';
+export { MessageTextFormatFilter } from './MessageTextFormatFilter';
 export { MessageDirectionFilter } from './MessageDirectionFilter';
+export { CreateMessagesRequestType } from './CreateMessagesRequestType';
+export { CreateMessagesRequestText } from './CreateMessagesRequestText';
+export { CreateMessagesRequestTextFormat } from './CreateMessagesRequestTextFormat';
+export type { CreateMessagesRequestAlimtalk } from './CreateMessagesRequestAlimtalk';
+export { CreateMessagesRequestFallback } from './CreateMessagesRequestFallback';
+export { CreateMessagesRequestFallbackType } from './CreateMessagesRequestFallbackType';
+export type { CreateMessagesRequestFallbackText } from './CreateMessagesRequestFallbackText';

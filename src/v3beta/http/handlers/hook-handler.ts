@@ -4,6 +4,7 @@ import { KoreaaitelApiError } from '../errors/throwable-error';
 import { decodeErrorBody } from '../utils/content-type';
 import { BadRequestError } from '../../api/errors/BadRequestError';
 import { UnauthorizedError } from '../../api/errors/UnauthorizedError';
+import { PaymentRequiredError } from '../../api/errors/PaymentRequiredError';
 import { ForbiddenError } from '../../api/errors/ForbiddenError';
 import { NotFoundError } from '../../api/errors/NotFoundError';
 import { ConflictError } from '../../api/errors/ConflictError';
@@ -74,6 +75,8 @@ export class HookHandler implements RequestHandler {
           throw new BadRequestError(body as ErrorV3, response.rawResponse!);
         case 401:
           throw new UnauthorizedError(body as ErrorV3, response.rawResponse!);
+        case 402:
+          throw new PaymentRequiredError(body as ErrorV3, response.rawResponse!);
         case 403:
           throw new ForbiddenError(body as ErrorV3, response.rawResponse!);
         case 404:

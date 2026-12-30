@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.8.0 (2026-12-31)
+
+- 베타 `client.v3beta` 로 문자와 알림톡을 보냅니다(`messages.create`). `type` 에 종류를 넣고, 같은 이름의 값(`text`·`alimtalk`)에 내용을 넣습니다. 알림톡이 실패할 때 대신 보낼 문자는 `fallback` 에 넣습니다.
+- **`client.v3beta.messages` 의 응답 형식이 바뀌었습니다.** 1.7.0 까지의 메시지 조회는 지금 서버의 응답과 맞지 않으니, 쓰고 있다면 1.8.0 으로 올려 주세요.
+  - 문자의 제목·본문·첨부는 `message.text` 안에 있습니다. `sms`·`lms`·`mms` 는 `message.text.format` 입니다. `message.type` 은 `text`·`alimtalk`·`brand_message` 입니다.
+  - 알림톡과 브랜드 메시지는 `message.alimtalk`·`message.brandMessage` 이고, 채널과 템플릿의 ID 가 함께 있습니다.
+  - 문자 형식으로 거를 때는 `textFormat` 을 씁니다.
+- `client.v3beta` 는 만들기와 보내기 요청(`POST`)을 자동으로 다시 보내지 않습니다. 다시 보낼 때는 같은 `Idempotency-Key` 를 넣어 주세요. 그러면 두 번 보내지 않습니다.
+- 기존 API(`client.messages` 등)의 동작은 바뀌지 않습니다.
+
 ## 1.7.0 (2026-12-31)
 
 - `client.faxes` 로 팩스를 보내고 조회합니다. PDF 를 올려(`uploadDocument`) 보내고(`send`), 목록(`list`·`iter`)과 상태(`get`)를 보고, 문서를 받습니다(`download`).

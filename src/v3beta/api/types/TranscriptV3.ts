@@ -17,7 +17,8 @@ export interface TranscriptV3 {
 
 - `transcription_failed`: 처리하다 실패했습니다. 다시 요청해 보고, `409 retry_limit_exceeded`를 받으면 지원팀에 문의하세요.
 - `no_audio`: 녹음 파일에 소리가 없습니다. 다시 요청해도 결과가 같습니다.
-- `no_recording`: 녹음이 없습니다. 다시 요청해도 결과가 같습니다. */
+- `no_recording`: 녹음이 없습니다. 다시 요청해도 결과가 같습니다.
+- `trial_ai_limit_reached`: 무료 AI 제공량을 모두 썼습니다. 유료 플랜으로 바꾼 뒤 다시 요청하세요. */
   failureCode: string | null;
   /** 전사가 끝난 시각입니다. `status`가 `completed`가 아니면 `null`입니다. */
   completedAt: string | null;

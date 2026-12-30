@@ -12,6 +12,7 @@ export * from './types';
 export {
   BadRequestError,
   UnauthorizedError,
+  PaymentRequiredError,
   ForbiddenError,
   NotFoundError,
   ConflictError,
