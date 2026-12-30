@@ -1,2 +1,2 @@
-export { ListCallsRequestStatusItem } from './ListCallsRequestStatusItem';
-export { ListCallsRequestDirection } from './ListCallsRequestDirection';
+export { CallStatusFilter } from './CallStatusFilter';
+export { CallDirectionFilter } from './CallDirectionFilter';

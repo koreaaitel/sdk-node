@@ -1,5 +1,6 @@
 import * as core from '../../core';
 import { Request } from './request';
+import { KoreaaitelApiError } from '../errors/throwable-error';
 import { toBase64 as encodeBase64, RUNTIME } from '../utils/runtime';
 import {
   CreateRequestParameters,
@@ -35,8 +36,8 @@ export class RequestBuilder<Page extends unknown[] = unknown[]> {
       config: {
         token: '',
         retry: {
-          delayMs: 1000,
-          maxDelayMs: 60000,
+          delayMs: 150,
+          maxDelayMs: 5000,
           backoffFactor: 2,
           jitterMs: 50,
           httpMethodsToRetry: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'],
@@ -282,8 +283,15 @@ export class RequestBuilder<Page extends unknown[] = unknown[]> {
   }
 
   addPathParam(param: Partial<RequestParameter>): RequestBuilder<Page> {
-    if (param.value === undefined || param.key === undefined) {
+    if (param.key === undefined) {
       return this;
+    }
+
+    const segment = Array.isArray(param.value) ? param.value.join(',') : param.value;
+    if (segment === undefined || segment === null || ['', '.', '..'].includes(String(segment))) {
+      throw new KoreaaitelApiError({
+        message: `Invalid path parameter "${param.key}": it must not be missing, empty, "." or "..".`,
+      });
     }
 
     this.params.pathParams.set(param.key, {

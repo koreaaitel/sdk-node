@@ -56,11 +56,16 @@ export class TranscriptsClient extends BaseService {
   }
 
   /**
- * 통화 하나의 전사를 만듭니다. 바로 끝나지 않으므로 응답은 전사의 현재 상태입니다.
-전사는 통화마다 하나이고 요금도 한 번만 나옵니다. 이미 처리 중이거나 끝난 통화를 다시 요청하면 새로 만들지 않고 `200` 과 현재 상태를 줍니다.
+ * 통화 녹음을 글로 옮기는 작업(전사)을 시작합니다.
+시간이 걸리는 작업이라 응답에는 통화 내용이 없고 현재 상태만 있습니다. 결과는 `GET /v3/transcripts/{callId}`로 확인하세요.
+
+**같은 통화를 다시 요청하면**
+- 처리 중이거나 이미 끝난 전사는 새로 시작하지 않습니다. `200`과 현재 상태를 줍니다.
+- 처리하다 실패한 전사(`transcription_failed`)는 다시 시작하고 `201`을 줍니다. 더 시도할 수 없으면 `409 retry_limit_exceeded`입니다.
+- 요금은 다시 나오지 않습니다. 통화마다 전사가 끝났을 때 한 번만 나옵니다.
  * @param {KoreaaitelApi.CreateTranscriptsRequest} request
  * @param {TranscriptsClient.RequestOptions} [requestOptions] - Request-specific configuration.
- * @returns {HttpResponsePromise<KoreaaitelApi.TranscriptV3>} - 이미 처리 중이거나 끝난 전사입니다. 새로 만들지 않았습니다.
+ * @returns {HttpResponsePromise<KoreaaitelApi.TranscriptV3>} - 이미 처리 중이거나 끝난 전사입니다. 새로 시작하지 않았습니다.
  *
  * @throws {@link KoreaaitelApi.BadRequestError}
  * @throws {@link KoreaaitelApi.UnauthorizedError}
@@ -133,26 +138,30 @@ export class TranscriptsClient extends BaseService {
   }
 
   /**
-   * 통화 하나의 전사 상태와 내용을 조회합니다. 전사를 요청한 적이 없으면 `404 transcript_not_found` 입니다.
-   * @param {KoreaaitelApi.GetTranscriptsRequest} request
-   * @param {TranscriptsClient.RequestOptions} [requestOptions] - Request-specific configuration.
-   * @returns {HttpResponsePromise<KoreaaitelApi.TranscriptDetailV3>} - 전사의 상태와 내용
-   *
-   * @throws {@link KoreaaitelApi.BadRequestError}
-   * @throws {@link KoreaaitelApi.UnauthorizedError}
-   * @throws {@link KoreaaitelApi.ForbiddenError}
-   * @throws {@link KoreaaitelApi.NotFoundError}
-   * @throws {@link KoreaaitelApi.TooManyRequestsError}
-   * @throws {@link KoreaaitelApi.InternalServerError}
-   * @throws {@link KoreaaitelApi.ServiceUnavailableError}
-   * @throws {@link errors.KoreaaitelApiError}
-   * @throws {@link errors.KoreaaitelApiTimeoutError}
-   *
-   * @example
-   *     await client.transcripts.get({
-   *         callId: "callId"
-   *     })
-   */
+ * 통화 전사의 상태와 내용을 조회합니다.
+처리 중이거나 실패한 전사도 `200`입니다. `status`로 구분하세요.
+- `pending`: 처리 중입니다. 잠시 뒤 다시 조회하세요.
+- `completed`: 끝났습니다. 내용은 `segments`에 있습니다.
+- `failed`: 실패했습니다. 이유는 `failureCode`에 있습니다.
+ * @param {KoreaaitelApi.GetTranscriptsRequest} request
+ * @param {TranscriptsClient.RequestOptions} [requestOptions] - Request-specific configuration.
+ * @returns {HttpResponsePromise<KoreaaitelApi.TranscriptDetailV3>} - 전사의 상태와 내용입니다.
+ *
+ * @throws {@link KoreaaitelApi.BadRequestError}
+ * @throws {@link KoreaaitelApi.UnauthorizedError}
+ * @throws {@link KoreaaitelApi.ForbiddenError}
+ * @throws {@link KoreaaitelApi.NotFoundError}
+ * @throws {@link KoreaaitelApi.TooManyRequestsError}
+ * @throws {@link KoreaaitelApi.InternalServerError}
+ * @throws {@link KoreaaitelApi.ServiceUnavailableError}
+ * @throws {@link errors.KoreaaitelApiError}
+ * @throws {@link errors.KoreaaitelApiTimeoutError}
+ *
+ * @example
+ *     await client.transcripts.get({
+ *         callId: "callId"
+ *     })
+ */
   get(
     request: KoreaaitelApi.GetTranscriptsRequest,
     requestOptions?: TranscriptsClient.RequestOptions,

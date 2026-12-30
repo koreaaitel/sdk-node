@@ -38,26 +38,69 @@ import { CallDetailV3HangupSource } from './CallDetailV3HangupSource';
 import { CallDetailV3TransferStatus } from './CallDetailV3TransferStatus';
 
 export interface CallDetailV3 extends Omit<CallV3, 'recording' | 'hangup' | 'transfer'> {
-  /** 통화가 어떻게 끝났는지를 크게 나눈 값입니다. 왜 끝났는지는 `hangup.cause` 로 보세요. 새 값이 추가될 수 있습니다.
+  /** 통화 상태입니다. 끝난 이유는 `hangup.cause`에 더 자세히 있습니다. 새 값이 추가될 수 있습니다.
 
-진행 중: `queued`(발신 대기), `ringing`(연결 전 진행), `in_progress`(통화 중).
-종료: `completed`(받은 통화가 끝남. 받은 뒤 웹훅 오류 등으로 끝난 통화 포함), `no_answer`(받지 않음), `busy`(통화 중이거나 동시통화 한도 초과), `rejected`(거절), `canceled`(받기 전에 건 쪽이 끊음), `failed`(연결하지 못함).
-`awaiting_caller`(고객이 걸어 오기를 기다림)와 `expired`(기한까지 걸어 오지 않음)는 통화 하나를 조회할 때만 나옵니다. */
+**진행 중**
+- `queued`: 발신을 기다리는 중
+- `ringing`: 연결하는 중. 상대 전화가 실제로 울렸다는 뜻은 아닙니다.
+- `in_progress`: 통화 중
+
+**끝남**
+- `completed`: 통화한 뒤 끝남. 통화 중에 웹훅 오류로 끊긴 통화도 포함합니다.
+- `no_answer`: 받지 않음
+- `busy`: 상대가 통화 중. 받은 통화에서는 동시통화 한도를 넘은 경우도 포함합니다.
+- `rejected`: 거절함
+- `canceled`: 받기 전에 건 쪽이 끊음
+- `failed`: 연결하지 못함
+
+**발신자가 먼저 걸어야 하는 통화**(목록에는 나오지 않습니다)
+- `awaiting_caller`: 발신자가 접속번호로 걸어 오기를 기다리는 중
+- `expired`: 정해진 시각까지 걸어 오지 않아 끝남 */
   status: CallDetailV3Status;
-  /** 통화 방향입니다. `inbound`(받은 통화), `outbound`(건 통화). */
+  /** 통화 방향입니다.
+
+- `inbound`: 받은 통화
+- `outbound`: 건 통화 */
   direction: CallDetailV3Direction;
-  /** 자동응답 감지 결과입니다. 새 값이 추가될 수 있습니다. */
+  /** 사람이 받았는지 자동응답기가 받았는지입니다. 새 값이 추가될 수 있습니다.
+
+- `human`: 사람
+- `machine`: 자동응답기나 음성사서함
+- `unknown`: 판단하지 못함
+- `null`: 자동응답 감지를 켜지 않았거나 감지 결과가 없는 통화 */
   answeredBy: CallDetailV3AnsweredBy | null;
+  /** 녹음 정보입니다. */
   recording: CallDetailV3Recording;
-  /** 종료 정보입니다. 진행 중이거나 기록이 없으면 null 입니다. */
+  /** 통화가 어떻게 끝났는지입니다. 진행 중이거나 기록이 없으면 `null`입니다. */
   hangup: CallDetailV3Hangup | null;
-  /** 대표 전환 결과입니다. 전환이 없었거나 끝나지 않았으면 null 입니다. */
+  /** 통화를 다른 곳으로 전환한 결과입니다. 전환하지 않았거나 전환이 아직 끝나지 않았으면 `null`입니다.
+
+여러 번 전환했으면 성공한 전환을 주고, 모두 실패했으면 마지막 전환을 줍니다. 전체 기록은 통화 조회의 `transfers`에 있습니다. */
   transfer: CallDetailV3Transfer | null;
-  /** `status` 가 `awaiting_caller` 일 때만 값이 있습니다. */
+  /** 발신자가 먼저 걸어야 하는 통화의 접속 정보입니다. `status`가 `awaiting_caller`일 때만 값이 있고, 아니면 `null`입니다.
+
+`from` 번호의 휴대전화로 접속번호에 전화하면 `to`로 연결합니다. */
   callerAccess: CallDetailV3CallerAccess | null;
-  /** 「내 번호」 발신이 시작되지 못하고 `failed` 로 끝난 이유입니다. 통화 걸기 API의 오류 `code` 를 소문자로 바꾼 값입니다. 발신이 시작된 통화는 null 입니다. */
+  /** 발신자가 먼저 걸어야 하는 통화를 시작하지 못한 이유입니다. 새 값이 추가될 수 있습니다.
+
+다른 통화는 `null`입니다. 시작한 뒤에 끝난 이유는 `hangup.cause`에 있습니다.
+
+- `no_subscription`: 구독이 없음
+- `plan_no_outbound`: 발신을 지원하지 않는 플랜
+- `quota_exceeded`: 이번 달 발신 시간을 다 씀
+- `account_restricted`: 발신이 제한된 계정
+- `recipient_blocked`: 수신거부 명단에 있는 번호
+- `international_not_enabled`: 해외 번호로 걸 수 없음
+- `amd_addon_disabled`: 자동응답 감지 부가서비스가 꺼져 있음
+- `call_token_invalid`: 발신자가 걸어 온 통화를 확인하지 못함
+- `rate_limited`: 발신 한도를 넘음
+- `service_unavailable`: 지금은 발신할 수 없음. 잠시 뒤 다시 거세요.
+- `originate_failed`: 발신하지 못함
+- `origination_failed`: 발신을 준비하다 오류가 남
+
+여기에 없는 값은 통화 걸기 API의 오류 코드를 소문자로 바꾼 것입니다. */
   failureCode: string | null;
-  /** 전환 시도 전체입니다. 순서대로이며 전환이 없었으면 빈 배열입니다. */
+  /** 전환을 시도한 기록입니다. 시도한 순서대로 나옵니다. 전환하지 않았으면 빈 배열입니다. */
   transfers: CallDetailV3TransfersItem[];
 }
 

@@ -1,7 +1,9 @@
 import * as core from '../../core';
 
 export interface ErrorV3ErrorsItem {
+  /** 틀린 값의 위치입니다. 예: `/query/limit`, `/body/callId` */
   path: string;
+  /** 왜 틀렸는지 알려 주는 설명입니다. */
   message: string;
 }
 

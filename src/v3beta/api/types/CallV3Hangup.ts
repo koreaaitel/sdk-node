@@ -2,16 +2,25 @@ import * as core from '../../core';
 import { CallV3HangupSource, callV3HangupSource } from './CallV3HangupSource';
 
 /**
- * 종료 정보입니다. 진행 중이거나 기록이 없으면 null 입니다.
+ * 통화가 어떻게 끝났는지입니다. 진행 중이거나 기록이 없으면 `null`입니다.
  */
 export interface CallV3Hangup {
-  /** 종료 사유입니다. 새 값이 추가될 수 있습니다. 값마다의 뜻은 통화 실패 사유 문서(https://koreaaitel.com/docs/call-failure-causes)를 보세요. */
+  /** 통화가 끝난 이유입니다. 기록이 없으면 `null`입니다. 새 값이 추가될 수 있습니다.
+
+값마다의 뜻은 [통화 실패 사유](https://koreaaitel.com/docs/call-failure-causes)에 있습니다. */
   cause: string | null;
-  /** 통화를 끝낸 쪽입니다. `carrier`(통신망), `callee`(받는 쪽), `caller`(거는 쪽), `app`(통화 처리 오류, 고객 웹훅 오류 포함), `system`(시스템이 정리함). 알 수 없으면 null 입니다. */
+  /** 통화를 끝낸 쪽입니다. 새 값이 추가될 수 있습니다.
+
+- `caller`: 건 쪽
+- `callee`: 받는 쪽
+- `carrier`: 통신망
+- `app`: 통화를 처리하다 난 오류. 고객 웹훅의 오류도 포함합니다.
+- `system`: 비정상으로 남은 통화를 시스템이 정리함
+- `null`: 알 수 없음 */
   source: CallV3HangupSource | null;
-  /** 통신망이 준 Q.850 종료 코드입니다. */
+  /** 통신망이 알려 준 통화 종료 코드(Q.850)입니다. 기록이 없으면 `null`입니다. */
   q850Code: number | null;
-  /** 통신망이 준 SIP 응답 코드입니다. */
+  /** 통신망이 알려 준 SIP 응답 코드입니다. 기록이 없으면 `null`입니다. */
   sipCode: number | null;
 }
 

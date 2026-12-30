@@ -1,14 +1,16 @@
 import * as core from '../../core';
 
 /**
- * `status` 가 `awaiting_caller` 일 때만 값이 있습니다.
+ * 발신자가 먼저 걸어야 하는 통화의 접속 정보입니다. `status`가 `awaiting_caller`일 때만 값이 있고, 아니면 `null`입니다.
+
+`from` 번호의 휴대전화로 접속번호에 전화하면 `to`로 연결합니다.
  */
 export interface CallDetailV3CallerAccess {
-  /** 걸어 올 접속번호입니다. E.164 형식입니다. */
+  /** 발신자가 걸어야 하는 접속번호입니다. E.164 형식입니다. */
   phoneNumber: string;
-  /** 바로 걸기 링크(`tel:`)입니다. */
+  /** 누르면 접속번호로 바로 전화하는 링크입니다. 예: `tel:+827012340001` */
   dialUri: string;
-  /** 이 시각까지 걸어 와야 합니다. */
+  /** 이 시각까지 걸어야 합니다. 지나면 `status`가 `expired`로 바뀝니다. */
   expiresAt: string;
 }
 
