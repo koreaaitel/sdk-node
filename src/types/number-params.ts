@@ -83,4 +83,6 @@ export interface NumberUpdateParams {
   statusCallbackEvents?: string | null;
   /** 이 번호의 통화 전사에 적용할 받아쓰기 사전 id. */
   dictionaryId?: string | null;
+  /** 이 번호로 팩스도 받을지. 070·지역번호·대표번호를 agent·callflow·webhook·stream 으로 받을 때 동작한다. */
+  faxEnabled?: boolean;
 }

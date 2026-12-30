@@ -49,6 +49,7 @@ export const PhoneNumberSchema = z
     statusCallback: z.string().nullable().optional(),
     statusCallbackEvents: z.string().nullable().optional(),
     dictionaryId: z.string().nullable().optional(),
+    faxEnabled: z.boolean().nullable().optional(),
     createdAt: z.string().nullable().optional(),
   })
   .passthrough();

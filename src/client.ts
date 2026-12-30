@@ -8,6 +8,7 @@ import { AssignmentLinks } from './resources/assignment-links.js';
 import { BlockedRecipients } from './resources/blocked-recipients.js';
 import { SenderNumbers } from './resources/sender-numbers.js';
 import { Calls } from './resources/calls.js';
+import { Faxes } from './resources/faxes.js';
 import { Kakao } from './resources/kakao.js';
 import { Messages } from './resources/messages.js';
 import { Numbers } from './resources/numbers.js';
@@ -104,6 +105,11 @@ export class KAT extends APIClient {
 
   get recordings(): Recordings {
     return new Recordings(this, this._defaultAccountId);
+  }
+
+  /** 팩스 보내기·조회. */
+  get faxes(): Faxes {
+    return new Faxes(this, this._defaultAccountId);
   }
 
   get verify(): Verify {

@@ -122,5 +122,6 @@ export type {
   KakaoTokenRequestParams,
 } from './types/index.js';
 
+export * from './resources/faxes.js';
 export * from './resources/voice.js';
 export * from './resources/verify.js';

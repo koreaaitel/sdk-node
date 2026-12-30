@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `client.faxes` 로 팩스를 보내고 조회합니다. PDF 를 올려(`uploadDocument`) 보내고(`send`), 목록(`list`·`iter`)과 상태(`get`)를 보고, 문서를 받습니다(`download`).
+- `numbers.update({ faxEnabled: true })` 로 쓰던 번호에서 팩스도 받습니다.
+
 ## 1.6.0 (2026-12-30)
 
 - v3 API 베타를 부르는 `client.v3beta` 를 추가했습니다. 통화(`calls`)·메시지(`messages`)·녹음(`recordings`)·전사(`transcripts`)를 조회하고, 녹음 파일을 받고, 전사를 요청합니다. 목록은 `for await` 로 돌리면 다음 페이지까지 이어서 읽습니다. 타입과 오류 클래스는 `@koreaaitel/sdk/v3beta` 에 있습니다.
