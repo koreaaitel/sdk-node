@@ -43,5 +43,6 @@ export type { ErrorV3 } from './ErrorV3';
 export type { CallNumberFilter } from './CallNumberFilter';
 export type { ErrorV3Errors } from './ErrorV3Errors';
 export type { CallDetailV3Transfers } from './CallDetailV3Transfers';
+export type { CreateCallsRequestStatusCallbackEvents } from './CreateCallsRequestStatusCallbackEvents';
 export type { TranscriptDetailV3Segments } from './TranscriptDetailV3Segments';
 export type { MessageV3TextMedia } from './MessageV3TextMedia';

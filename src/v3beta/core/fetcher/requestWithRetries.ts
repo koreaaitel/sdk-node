@@ -7,42 +7,31 @@ function isRetryableStatusCode(statusCode: number): boolean {
   return [408, 429].includes(statusCode) || statusCode >= 500;
 }
 
-function addPositiveJitter(delay: number): number {
-  const jitterMultiplier = 1 + Math.random() * JITTER_FACTOR;
-  return delay * jitterMultiplier;
-}
-
 function addSymmetricJitter(delay: number): number {
   const jitterMultiplier = 1 + (Math.random() - 0.5) * JITTER_FACTOR;
   return delay * jitterMultiplier;
 }
 
 function getRetryDelayFromHeaders(response: Response, retryAttempt: number): number {
-  const retryAfter = response.headers.get('Retry-After');
-  if (retryAfter) {
-    const retryAfterSeconds = parseInt(retryAfter, 10);
-    if (!Number.isNaN(retryAfterSeconds) && retryAfterSeconds > 0) {
-      return Math.min(retryAfterSeconds * 1000, MAX_RETRY_DELAY);
-    }
+  const header = (name: string): string => (response.headers.get(name) ?? '').trim();
+  const isNumber = (value: string): boolean => /^\d+(\.\d+)?$/.test(value);
 
-    const retryAfterDate = new Date(retryAfter);
-    if (!Number.isNaN(retryAfterDate.getTime())) {
-      const delay = retryAfterDate.getTime() - Date.now();
-      if (delay > 0) {
-        return Math.min(Math.max(delay, 0), MAX_RETRY_DELAY);
-      }
-    }
+  const milliseconds = header('Retry-After-Ms');
+  if (isNumber(milliseconds)) {
+    return Math.min(Number(milliseconds), MAX_RETRY_DELAY);
   }
-
-  const rateLimitReset = response.headers.get('X-RateLimit-Reset');
-  if (rateLimitReset) {
-    const resetTime = parseInt(rateLimitReset, 10);
-    if (!Number.isNaN(resetTime)) {
-      const delay = resetTime * 1000 - Date.now();
-      if (delay > 0) {
-        return addPositiveJitter(Math.min(delay, MAX_RETRY_DELAY));
-      }
-    }
+  const retryAfter = header('Retry-After');
+  if (isNumber(retryAfter)) {
+    return Math.min(Number(retryAfter) * 1000, MAX_RETRY_DELAY);
+  }
+  const dateMs = Date.parse(retryAfter);
+  if (!Number.isNaN(dateMs)) {
+    return Math.min(Math.max(dateMs - Date.now(), 0), MAX_RETRY_DELAY);
+  }
+  const reset = header('X-RateLimit-Reset');
+  const resetDelay = isNumber(reset) ? Number(reset) * 1000 - Date.now() : 0;
+  if (resetDelay > 0) {
+    return Math.min(resetDelay, MAX_RETRY_DELAY);
   }
 
   return addSymmetricJitter(Math.min(INITIAL_RETRY_DELAY * 2 ** retryAttempt, MAX_RETRY_DELAY));
@@ -74,11 +63,12 @@ export async function requestWithRetries(
   requestFn: () => Promise<Response>,
   maxRetries: number = DEFAULT_MAX_RETRIES,
   abortSignal?: AbortSignal,
+  canRetry: (response: Response) => boolean = () => true,
 ): Promise<Response> {
   let response: Response = await requestFn();
 
   for (let i = 0; i < maxRetries; ++i) {
-    if (isRetryableStatusCode(response.status)) {
+    if (isRetryableStatusCode(response.status) && canRetry(response)) {
       const delay = getRetryDelayFromHeaders(response, i);
 
       await sleep(delay, abortSignal);

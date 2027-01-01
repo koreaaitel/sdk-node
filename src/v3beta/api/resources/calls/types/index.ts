@@ -1,2 +1,16 @@
 export { CallStatusFilter } from './CallStatusFilter';
 export { CallDirectionFilter } from './CallDirectionFilter';
+export { CreateCallsRequestCallerIdMode } from './CreateCallsRequestCallerIdMode';
+export { CreateCallsRequestHandler } from './CreateCallsRequestHandler';
+export { CreateCallsRequestHandlerType } from './CreateCallsRequestHandlerType';
+export { CreateCallsRequestHandlerVoiceml } from './CreateCallsRequestHandlerVoiceml';
+export { CreateCallsRequestHandlerVoicemlMethod } from './CreateCallsRequestHandlerVoicemlMethod';
+export { CreateCallsRequestHandlerVoicemlFallbackMethod } from './CreateCallsRequestHandlerVoicemlFallbackMethod';
+export type { CreateCallsRequestHandlerAgent } from './CreateCallsRequestHandlerAgent';
+export type { CreateCallsRequestHandlerAgentVariablesValue } from './CreateCallsRequestHandlerAgentVariablesValue';
+export type { CreateCallsRequestHandlerCallFlow } from './CreateCallsRequestHandlerCallFlow';
+export type { CreateCallsRequestHandlerCallFlowVariablesValue } from './CreateCallsRequestHandlerCallFlowVariablesValue';
+export type { CreateCallsRequestHandlerSdkAgent } from './CreateCallsRequestHandlerSdkAgent';
+export { CreateCallsRequestMachineDetection } from './CreateCallsRequestMachineDetection';
+export { CreateCallsRequestStatusCallback } from './CreateCallsRequestStatusCallback';
+export { CreateCallsRequestStatusCallbackEventsItem } from './CreateCallsRequestStatusCallbackEventsItem';

@@ -8,6 +8,9 @@ import { requestWithRetries } from './requestWithRetries';
 import { Supplier } from './Supplier';
 import { TIMEOUT } from './signals';
 
+/** Retried on every retryable status. */
+const RETRY_METHODS: string[] = ['GET', 'PUT', 'DELETE', 'HEAD', 'OPTIONS'];
+
 export declare namespace PassthroughRequest {
   /**
    * Per-request options that can override the SDK client defaults.
@@ -147,7 +150,7 @@ export async function makePassthroughRequest(
   const body = effectiveInit?.body;
   const timeoutInSeconds = requestOptions?.timeoutInSeconds ?? clientOptions.timeoutInSeconds;
   const timeoutMs = timeoutInSeconds != null ? timeoutInSeconds * 1000 : undefined;
-  const maxRetries = requestOptions?.maxRetries ?? clientOptions.maxRetries;
+  const maxRetries = requestOptions?.maxRetries ?? clientOptions.maxRetries ?? 2;
   const abortSignal = requestOptions?.abortSignal ?? effectiveInit?.signal ?? undefined;
   const fetchFn = clientOptions.fetch ?? (await getFetchFn());
 
@@ -158,6 +161,20 @@ export async function makePassthroughRequest(
       hasBody: body != null,
     });
   }
+
+  // A POST or PATCH left out of the list is sent again only when the server cannot have run it,
+  // and a body that can be read only once is never sent again.
+  const verb = method.toUpperCase();
+  const oneShot =
+    typeof body === 'object' &&
+    body !== null &&
+    ('getReader' in body || 'pipe' in body || Symbol.asyncIterator in body);
+  const canRetry = (answer: Response): boolean =>
+    !oneShot &&
+    (RETRY_METHODS.includes(verb) ||
+      (['POST', 'PATCH'].includes(verb) &&
+        [408, 429].includes(answer.status) &&
+        !answer.redirected));
 
   let response: Response;
   try {
@@ -177,6 +194,7 @@ export async function makePassthroughRequest(
         ),
       maxRetries,
       abortSignal,
+      canRetry,
     );
   } catch (error) {
     // Match `fetch`: a timeout rejects with an Error named "TimeoutError", not the bare abort reason.

@@ -264,6 +264,7 @@ export class MessagesClient extends BaseService {
         contentType: ContentType.Json,
         status: 201,
       })
+      .setIdempotencyKeyHeaders(['Idempotency-Key'])
       .addHeaderParam({
         key: 'Idempotency-Key',
         value: request['Idempotency-Key'],

@@ -74,6 +74,7 @@ export interface CreateRequestParameters<Page = unknown[]> {
   requestContentType: ContentType;
   pagination?: RequestPagination<Page> | RequestCursorPagination<Page>;
   declaredErrorStatuses?: number[];
+  idempotencyKeyHeaders?: string[];
   eventShape?: StreamEventShape;
   onStreamOpen?: (rawResponse: RawResponse) => void;
   filename?: string;

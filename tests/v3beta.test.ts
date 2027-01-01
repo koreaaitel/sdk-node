@@ -143,6 +143,41 @@ describe('client.v3beta', () => {
     }
   });
 
+  it('전화를 건다', async () => {
+    const made = { ...CALL, status: 'queued', failureCode: null, callerAccess: null, metadata: { orderId: 'A-1' }, transfers: [] };
+    const { kat, requests } = client(() => json(201, made));
+    const number = { from: '+827000000000', to: '+821000000000' };
+    const agent = {
+      ...number,
+      handler: { type: 'agent' as const, agent: { agentId: 'ag', instruction: '확인', variables: { customerName: '홍길동', party_size: 4, vip: true } } },
+      ringTimeoutSeconds: 45, maxDurationSeconds: 600, sendDigits: 'ww1#', record: false, metadata: { orderId: 'A-1', order_id: 'B-2' },
+      statusCallback: { url: 'https://example.com/s', events: ['completed' as const] },
+    };
+    expect(await kat.v3beta.calls.create({ ...agent, 'Idempotency-Key': 'key-1' })).toEqual(made);
+    const voiceml = { ...number, handler: { type: 'voiceml' as const, voiceml: { url: 'https://example.com/voiceml' } } };
+    await kat.v3beta.calls.create(voiceml);
+    // 넣지 않은 필드는 보내지 않는다. 서버는 null 을 받지 않는다.
+    expect(requests.map(({ body }) => body)).toEqual([agent, voiceml]);
+    expect(requests.map(({ url, method }) => [url.pathname, method])).toEqual([['/v3/calls', 'POST'], ['/v3/calls', 'POST']]);
+    expect(requests.map(({ headers }) => headers.get('idempotency-key'))).toEqual(['key-1', null]);
+  });
+
+  it('전화 걸기는 멱등 키가 있을 때만 다시 보낸다. 키 없이 다시 보내면 전화가 두 번 갈 수 있다', async () => {
+    const call = { from: '+827000000000', to: '+821000000000', handler: { type: 'voiceml' as const, voiceml: { url: 'https://example.com/voiceml' } } };
+    const unavailable = () => json(503, { error: '잠시 뒤', code: 'temporarily_unavailable' });
+    const dropped = (): Response => { throw new TypeError('fetch failed'); };
+    for (const fail of [unavailable, dropped]) {
+      const without = client(fail);
+      await expect(without.kat.v3beta.calls.create(call)).rejects.toThrow();
+      expect(without.requests).toHaveLength(1);
+
+      let failed = false;
+      const withKey = client(() => (failed ? json(201, CALL) : ((failed = true), fail())));
+      expect((await withKey.kat.v3beta.calls.create({ ...call, 'Idempotency-Key': 'key-1' })).callId).toBe('CA1');
+      expect(withKey.requests.map(({ headers }) => headers.get('idempotency-key'))).toEqual(['key-1', 'key-1']);
+    }
+  });
+
   it('ID 는 경로 한 칸으로만 보낸다', async () => {
     const { kat, requests } = client(() => json(200, MESSAGE));
     await kat.v3beta.messages.get({ messageId: '../../v1/x?y=1' });

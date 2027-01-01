@@ -80,11 +80,15 @@ export class KoreaaitelApiClient {
       {
         baseUrl: this._options.baseUrl ?? this._options.environment,
         headers: { ...identityHeaders, ...this._options.headers },
-        authHeaders: {
-          ...resolvedAuthHeaders,
-        },
+        authHeaders:
+          this._options.auth === false
+            ? undefined
+            : {
+                ...resolvedAuthHeaders,
+              },
         timeoutInSeconds: this._options.timeoutInSeconds,
         maxRetries: this._options.maxRetries,
+        retry: this._options.retry,
         fetch: this._options.fetch,
         logging: this._options.logging,
       },
