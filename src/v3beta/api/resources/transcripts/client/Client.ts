@@ -132,6 +132,7 @@ export class TranscriptsClient extends BaseService {
         status: 201,
       })
       .setDeclaredErrorStatuses([400, 401, 403, 404, 409, 422, 429, 500, 503])
+      .setIdempotencyKeyHeaders(['Idempotency-Key'])
       .addHeaderParam({
         key: 'Idempotency-Key',
         value: request['Idempotency-Key'],

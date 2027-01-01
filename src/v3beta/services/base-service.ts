@@ -85,6 +85,28 @@ export class BaseService {
     if (requestConfig) {
       merged = BaseService.deepMerge(merged, requestConfig);
     }
+    // `maxRetries` on a request wins over a `retry.attempts` set on an outer level.
+    if (requestConfig?.maxRetries !== undefined && requestConfig.retry?.attempts === undefined) {
+      merged.retry = {
+        ...merged.retry,
+        attempts: Math.max(0, requestConfig.maxRetries) + 1,
+      } as typeof merged.retry;
+    }
+    // Reconnection settings given on a request apply even when retries are off on an outer level.
+    const stream = (
+      requestConfig as {
+        stream?: { reconnectionEnabled?: boolean; maxReconnectionAttempts?: number };
+      }
+    )?.stream;
+    const asksToReconnect =
+      stream?.reconnectionEnabled === true || (stream?.maxReconnectionAttempts ?? 0) > 0;
+    if (
+      asksToReconnect &&
+      requestConfig?.maxRetries !== 0 &&
+      requestConfig?.retry?.attempts !== 1
+    ) {
+      (merged as { reconnectWithoutRetries?: boolean }).reconnectWithoutRetries = true;
+    }
     return merged;
   }
 

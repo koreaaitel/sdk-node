@@ -13,8 +13,10 @@ const DEFAULT_BACKOFF_FACTOR = 2;
 const DEFAULT_JITTER_MS = 50;
 const MAX_RETRY_AFTER_DELAY_MS = 60000;
 const RETRYABLE_STATUS_CODES = [408, 429];
-/** A request that got no response may still have reached the server, so only these are sent again. */
-const SAFE_TO_RESEND = ['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'];
+/** Retried on every retryable failure. */
+const RETRY_METHODS = ['GET', 'PUT', 'DELETE', 'HEAD', 'OPTIONS'];
+/** Statuses that say the server never ran the request, so even a write can be sent again. */
+const NOT_RUN_STATUSES = [408, 429];
 
 /**
  * The subset of the SDK's resolved `BaseClientOptions` that `makePassthroughRequest` needs. A
@@ -34,6 +36,17 @@ export interface PassthroughRequestConfig {
   environmentUrls?: object;
   timeoutInSeconds?: number;
   maxRetries?: number;
+  /** The client's `retry` settings; each one left unset takes the generated value. */
+  retry?: {
+    attempts?: number;
+    delayMs?: number;
+    maxDelayMs?: number;
+    backoffFactor?: number;
+    jitterMs?: number;
+    maxRetryAfterDelayMs?: number;
+    statusCodesToRetry?: number[];
+    httpMethodsToRetry?: string[];
+  };
   // Deliberately looser than `typeof fetch` (Fern's own shape), matching BaseClientOptions.fetch
   // — see build-sdk-config.ts — so a caller-supplied wrapper (e.g. node-fetch) doesn't need to
   // satisfy the stricter overloads.
@@ -83,7 +96,9 @@ export async function makePassthroughRequest(
 
   // A caller-supplied `maxRetries` doesn't override safety: an unreplayable body still caps
   // attempts at 1, it just isn't the reason maxAttempts was computed.
-  const maxRetries = requestOptions?.maxRetries ?? config.maxRetries;
+  const clientRetries =
+    config.retry?.attempts !== undefined ? config.retry.attempts - 1 : config.maxRetries;
+  const maxRetries = requestOptions?.maxRetries ?? clientRetries;
   const requestedMaxAttempts =
     maxRetries !== undefined ? Math.max(1, Math.trunc(maxRetries) + 1) : DEFAULT_MAX_ATTEMPTS;
   const maxAttempts = isReplayableRequest(resolvedInput, init) ? requestedMaxAttempts : 1;
@@ -91,6 +106,10 @@ export async function makePassthroughRequest(
 
   const logUrl = sanitizeLogUrl(resolvedUrl);
   const method = resolvedInput instanceof Request ? resolvedInput.method : (init?.method ?? 'GET');
+
+  // A passthrough call names no operation, so no header counts as an idempotency key here.
+  const listed = (config.retry?.httpMethodsToRetry ?? RETRY_METHODS).includes(method.toUpperCase());
+  const isWrite = ['POST', 'PATCH'].includes(method.toUpperCase());
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     // A `Request` input's body stream is consumed by fetch() — clone the pristine original
@@ -117,8 +136,9 @@ export async function makePassthroughRequest(
       try {
         response = await fetchImpl(requestInput, { ...init, headers, signal });
       } catch (error) {
+        // A write is not sent again, as the connection that failed may be one a redirect led to.
         const retriable =
-          SAFE_TO_RESEND.includes(method.toUpperCase()) &&
+          listed &&
           isNoResponseFailure(error, timeoutSignal, init?.signal, requestOptions?.abortSignal);
         if (attempt === maxAttempts || !retriable) {
           if (log.isError()) {
@@ -128,7 +148,7 @@ export async function makePassthroughRequest(
           }
           throw error;
         }
-        const delayMs = calculatePassthroughBackoff(attempt);
+        const delayMs = calculatePassthroughBackoff(attempt, config.retry);
         if (log.isWarn()) {
           log.warn(
             `HTTP Retry: attempt=${attempt} delayMs=${delayMs} url=${logUrl} reason=${error instanceof Error ? error.message : String(error)}`,
@@ -149,8 +169,14 @@ export async function makePassthroughRequest(
         );
       }
 
+      const retryableStatus = config.retry?.statusCodesToRetry
+        ? config.retry.statusCodesToRetry.includes(response.status)
+        : response.status >= 500 || RETRYABLE_STATUS_CODES.includes(response.status);
       const shouldRetryStatus =
-        response.status >= 500 || RETRYABLE_STATUS_CODES.includes(response.status);
+        retryableStatus &&
+        (listed ||
+          // After a redirect these statuses are not enough: the server which redirected got the request.
+          (isWrite && NOT_RUN_STATUSES.includes(response.status) && !response.redirected));
       if (!shouldRetryStatus || attempt === maxAttempts) {
         if (response.status >= 400 && log.isError()) {
           log.error(`HTTP Error: status=${response.status} url=${responseUrl()}`);
@@ -160,9 +186,10 @@ export async function makePassthroughRequest(
       }
       const delayMs = (() => {
         const retryAfterMs = parseRetryAfterMs(response);
-        return retryAfterMs !== undefined
-          ? Math.min(retryAfterMs, MAX_RETRY_AFTER_DELAY_MS)
-          : calculatePassthroughBackoff(attempt);
+        const limit = config.retry?.maxRetryAfterDelayMs ?? MAX_RETRY_AFTER_DELAY_MS;
+        return retryAfterMs !== undefined && limit > 0
+          ? Math.min(retryAfterMs, limit)
+          : calculatePassthroughBackoff(attempt, config.retry);
       })();
       if (log.isWarn()) {
         log.warn(
@@ -225,18 +252,29 @@ function isReplayableRequest(
   );
 }
 
-/** Parses a response's `Retry-After` header (seconds or an HTTP-date) into a millisecond delay. */
+/**
+ * The wait the server asked for, in milliseconds: `retry-after-ms`, then `Retry-After` in seconds
+ * or as an HTTP date, then `X-RateLimit-Reset` in epoch seconds.
+ */
 function parseRetryAfterMs(response: Response): number | undefined {
-  const value = response.headers.get('Retry-After');
-  if (!value) {
-    return undefined;
+  const header = (name: string): string => (response.headers.get(name) ?? '').trim();
+  const isNumber = (value: string): boolean => /^\d+(\.\d+)?$/.test(value);
+
+  const milliseconds = header('retry-after-ms');
+  if (isNumber(milliseconds)) {
+    return Number(milliseconds);
   }
-  const seconds = Number(value);
-  if (!Number.isNaN(seconds)) {
-    return Math.max(0, seconds * 1000);
+  const retryAfter = header('retry-after');
+  if (isNumber(retryAfter)) {
+    return Number(retryAfter) * 1000;
   }
-  const dateMs = Date.parse(value);
-  return Number.isNaN(dateMs) ? undefined : Math.max(0, dateMs - Date.now());
+  const dateMs = Date.parse(retryAfter);
+  if (!Number.isNaN(dateMs)) {
+    return Math.max(0, dateMs - Date.now());
+  }
+  const reset = header('x-ratelimit-reset');
+  const resetDelayMs = isNumber(reset) ? Number(reset) * 1000 - Date.now() : 0;
+  return resetDelayMs > 0 ? resetDelayMs : undefined;
 }
 
 /**
@@ -376,12 +414,19 @@ function combinePassthroughSignals(...signals: (AbortSignal | undefined)[]): {
 }
 
 /** Exponential backoff with jitter, matching RetryHandler's defaults (see retry-handler.ejs). */
-function calculatePassthroughBackoff(attempt: number): number {
+function calculatePassthroughBackoff(
+  attempt: number,
+  retry?: PassthroughRequestConfig['retry'],
+): number {
+  const maxDelayMs = retry?.maxDelayMs ?? DEFAULT_MAX_DELAY_MS;
   const delayMs = Math.min(
-    DEFAULT_DELAY_MS * Math.pow(DEFAULT_BACKOFF_FACTOR, attempt - 1),
-    DEFAULT_MAX_DELAY_MS,
+    (retry?.delayMs ?? DEFAULT_DELAY_MS) *
+      Math.pow(retry?.backoffFactor ?? DEFAULT_BACKOFF_FACTOR, attempt - 1),
+    maxDelayMs,
   );
-  return Math.floor(Math.min(delayMs + Math.random() * DEFAULT_JITTER_MS, DEFAULT_MAX_DELAY_MS));
+  return Math.floor(
+    Math.min(delayMs + Math.random() * (retry?.jitterMs ?? DEFAULT_JITTER_MS), maxDelayMs),
+  );
 }
 
 /** Waits before retrying, rejecting as soon as one of the caller's signals aborts. */

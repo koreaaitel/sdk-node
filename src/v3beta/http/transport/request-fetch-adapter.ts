@@ -144,7 +144,7 @@ export class RequestFetchAdapter<T> implements HttpAdapter {
         ? this.request.eventShape.streamTerminator
         : undefined;
     const maxReconnectionAttempts =
-      resumable && (streamConfig?.reconnectionEnabled ?? true)
+      resumable && this.request.mayReconnectStream() && (streamConfig?.reconnectionEnabled ?? true)
         ? Math.max(0, streamConfig?.maxReconnectionAttempts ?? 5)
         : 0;
     const eventIdState: SseEventIdState = {
@@ -155,6 +155,8 @@ export class RequestFetchAdapter<T> implements HttpAdapter {
     let serverRetryMs: number | undefined;
     let terminatorSeen = false;
     let truncatedResumes = 0;
+    // The first connection is retried by the retry handler, under the rules of any other request.
+    let connected = false;
     let releaseStreamSignal: () => void = () => undefined;
 
     try {
@@ -189,7 +191,8 @@ export class RequestFetchAdapter<T> implements HttpAdapter {
             }
             return;
           }
-          if (attempt < maxReconnectionAttempts) {
+          if (connected && attempt < maxReconnectionAttempts) {
+            this.request.streamState.reconnected = true;
             await this.delay(this.calculateReconnectionDelay(serverRetryMs));
             continue;
           }
@@ -205,11 +208,17 @@ export class RequestFetchAdapter<T> implements HttpAdapter {
         if (response.status >= 400) {
           return yield {
             metadata,
-            raw: await response.clone().arrayBuffer(),
+            // The stream timeout covers this read too: a stalled error body must not hang the call.
+            // Only the bytes are read, so the wrapper takes no status: fetch allows ones a new Response rejects.
+            raw: await this.withIdleBody(
+              new Response(response.clone().body),
+              streamSignal,
+            ).arrayBuffer(),
             rawResponse: toRawResponse(response),
           };
         }
 
+        connected = true;
         this.request.onStreamOpen?.(toRawResponse(response));
 
         if (!response.body) {
@@ -270,9 +279,15 @@ export class RequestFetchAdapter<T> implements HttpAdapter {
           if (this.request.config.abortSignal?.aborted) {
             return;
           }
-          if (attempt >= maxReconnectionAttempts) {
+          // Without an event id a reconnect sends the request again, which a write does not allow.
+          const resends =
+            !eventIdState.dispatchedId &&
+            this.request.isWrite() &&
+            !this.request.retriesEveryFailure();
+          if (resends || attempt >= maxReconnectionAttempts) {
             throw this.wrapTransportError(error);
           }
+          this.request.streamState.reconnected = true;
           await this.delay(this.calculateReconnectionDelay(serverRetryMs));
           continue;
         } finally {

@@ -61,6 +61,9 @@ export class Request<PageSchema = unknown[]> {
    */
   public declaredErrorStatuses?: number[];
 
+  /** The headers under which the server deduplicates this operation. */
+  public idempotencyKeyHeaders?: string[];
+
   public requestSchema: core.cast.CastSchema<any, any>;
 
   public requestContentType: ContentType;
@@ -76,9 +79,18 @@ export class Request<PageSchema = unknown[]> {
    */
   private pageBody?: Record<string, unknown>;
 
+  /** The body as the caller built it: sending a page replaces `body` with its serialized form. */
+  private unserializedBody?: unknown;
+
   public eventShape?: StreamEventShape;
 
   public onStreamOpen?: (rawResponse: RawResponse) => void;
+
+  /**
+   * What the retry handler and the adapter tell each other about a stream. Copies share it, as a
+   * hook hands the adapter a copy of the request the retry handler holds.
+   */
+  public streamState: { retriesOff?: boolean; oneShotBody?: boolean; reconnected?: boolean } = {};
 
   public filename?: string;
 
@@ -102,16 +114,56 @@ export class Request<PageSchema = unknown[]> {
     this.requestSchema = params.requestSchema;
     this.requestContentType = params.requestContentType;
     this.pagination = params.pagination;
+    this.unserializedBody = params.body;
     if (params.pagination?.bodyProperty) {
       // An optional body the caller left out is still paged: the next page sends one.
       this.pageBody = (params.body ?? {}) as Record<string, unknown>;
     }
     this.startSteplessOffset();
     this.declaredErrorStatuses = params.declaredErrorStatuses;
+    this.idempotencyKeyHeaders = params.idempotencyKeyHeaders;
     this.eventShape = params.eventShape;
     this.onStreamOpen = params.onStreamOpen;
     this.filename = params.filename;
     this.filenames = params.filenames;
+  }
+
+  public isWrite(): boolean {
+    return this.method === 'POST' || this.method === 'PATCH';
+  }
+
+  /**
+   * With retries off, a dropped stream is reconnected only if the call itself asks for it. A body
+   * that can be read only once cannot be sent again at all.
+   */
+  public mayReconnectStream(): boolean {
+    const { reconnectWithoutRetries } = this.config as { reconnectWithoutRetries?: boolean };
+    const { retriesOff, oneShotBody } = this.streamState;
+    return !oneShotBody && (!retriesOff || reconnectWithoutRetries === true);
+  }
+
+  /**
+   * Whether sending this request again is safe whatever happened to the previous attempt: its
+   * method is listed for retries, or it is a write carrying its idempotency key.
+   */
+  public retriesEveryFailure(): boolean {
+    const methods: string[] = this.config.retry?.httpMethodsToRetry ?? [
+      'GET',
+      'PUT',
+      'DELETE',
+      'HEAD',
+      'OPTIONS',
+    ];
+    if (methods.includes(this.method)) {
+      return true;
+    }
+    const keyHeaders = (this.idempotencyKeyHeaders ?? []).map((header) => header.toLowerCase());
+    return (
+      this.isWrite() &&
+      Array.from(this.headers.entries()).some(
+        ([name, { value }]) => !!value && keyHeaders.includes(name.toLowerCase()),
+      )
+    );
   }
 
   /**
@@ -258,6 +310,7 @@ export class Request<PageSchema = unknown[]> {
       requestSchema: overrides?.requestSchema ?? this.requestSchema,
       requestContentType: overrides?.requestContentType ?? this.requestContentType,
       declaredErrorStatuses: overrides?.declaredErrorStatuses ?? this.declaredErrorStatuses,
+      idempotencyKeyHeaders: overrides?.idempotencyKeyHeaders ?? this.idempotencyKeyHeaders,
       eventShape: overrides?.eventShape ?? this.eventShape,
       onStreamOpen: overrides?.onStreamOpen ?? this.onStreamOpen,
       filename: overrides?.filename ?? this.filename,
@@ -268,6 +321,7 @@ export class Request<PageSchema = unknown[]> {
       ...overrides,
     });
     copied.nextUri = this.rebaseNextUri(overrides?.baseUrl);
+    copied.streamState = this.streamState;
     return copied;
   }
 
@@ -335,6 +389,9 @@ export class Request<PageSchema = unknown[]> {
     if (!this.pagination) {
       return;
     }
+
+    // Otherwise the next page would serialize the serialized body a second time.
+    this.body = this.unserializedBody;
 
     const bodyProperty = this.pagination.bodyProperty;
     if (bodyProperty && this.pageBody) {

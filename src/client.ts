@@ -77,7 +77,7 @@ export class KAT extends APIClient {
       token: this._apiKey,
       baseUrl: this._baseURL,
       timeoutInSeconds: this._timeout / 1000,
-      // 멱등 키 없이 보낸 POST 를 다시 보내면 메시지가 두 번 나갈 수 있다. v3beta 는 POST 를 자동으로 다시 보내지 않는다.
+      // 멱등 키 없이 보낸 POST 를 다시 보내면 전화나 메시지가 두 번 나갈 수 있다. 키가 있으면 생성한 코드가 POST 도 다시 보낸다.
       retry: { attempts: this._maxRetries + 1, httpMethodsToRetry: ['GET', 'PUT', 'DELETE'] },
       fetch: this._fetch,
       headers: { 'User-Agent': `koreaaitel-node/${VERSION}`, ...this._defaultHeaders },

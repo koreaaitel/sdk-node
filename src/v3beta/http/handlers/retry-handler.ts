@@ -3,8 +3,8 @@ import { HttpResponse, RequestHandler, HttpMethod } from '../types';
 import { KoreaaitelApiError } from '../errors/throwable-error';
 import { Logger, sanitizeLogUrl } from '../utils/logger';
 
-/** A request that got no response may still have reached the server, so only these are sent again. */
-const SAFE_TO_RESEND = ['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'];
+/** Statuses that say the server never ran the request, so even a write can be sent again. */
+const NOT_RUN_STATUSES = [408, 429];
 
 /** A web or Node stream, or an async iterable: sending it consumes it. */
 function isOneShotBody(body: unknown): boolean {
@@ -67,6 +67,8 @@ export class RetryHandler implements RequestHandler {
     }
 
     const maxAttempts = this.resolveMaxAttempts(request);
+    request.streamState.retriesOff = maxAttempts <= 1;
+    request.streamState.oneShotBody = isOneShotBody(request.body);
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       let delivered = false;
@@ -78,15 +80,10 @@ export class RetryHandler implements RequestHandler {
         return;
       } catch (error: any) {
         // A retry reopens the stream from the start, which would repeat what the caller already has.
-        // A resumable event stream reconnects in the adapter, so its failures are not retried twice.
-        const reconnects =
-          error?.statusCode === undefined &&
-          request.eventShape?.type === 'sse' &&
-          request.eventShape.resumable === true &&
-          (request.config.stream?.reconnectionEnabled ?? true);
+        // A stream the adapter has already reconnected is not retried a second time.
         if (
           delivered ||
-          reconnects ||
+          request.streamState.reconnected ||
           !this.shouldRetry(error, request) ||
           attempt === maxAttempts
         ) {
@@ -149,23 +146,17 @@ export class RetryHandler implements RequestHandler {
       return false;
     }
 
-    const httpMethodsToRetry = request.config.retry?.httpMethodsToRetry ?? [
-      'GET',
-      'POST',
-      'PUT',
-      'DELETE',
-      'PATCH',
-      'HEAD',
-      'OPTIONS',
-    ];
+    // A body that can be read only once is gone after the first attempt.
+    if (isOneShotBody(request.body)) {
+      return false;
+    }
 
     // No status and a cause: the transport failed before any response arrived.
     if (error.statusCode === undefined && error.cause !== undefined) {
       return (
         !request.config.abortSignal?.aborted &&
-        !isOneShotBody(request.body) &&
-        SAFE_TO_RESEND.includes(request.method) &&
-        httpMethodsToRetry.includes(request.method as HttpMethod)
+        // A write is not sent again, as the connection that failed may be one a redirect led to.
+        request.retriesEveryFailure()
       );
     }
 
@@ -174,9 +165,12 @@ export class RetryHandler implements RequestHandler {
       ? request.config.retry.statusCodesToRetry.includes(status)
       : status >= 500 || [408, 429].includes(status);
 
-    const shouldRetryMethod = httpMethodsToRetry.includes(request.method as HttpMethod);
-
-    return shouldRetryStatus && shouldRetryMethod;
+    return (
+      shouldRetryStatus &&
+      (request.retriesEveryFailure() ||
+        // After a redirect these statuses are not enough: the server which redirected got the request.
+        (request.isWrite() && NOT_RUN_STATUSES.includes(status) && !error.rawResponse?.redirected))
+    );
   }
 
   /**

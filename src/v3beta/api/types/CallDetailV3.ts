@@ -86,25 +86,34 @@ export interface CallDetailV3 extends Omit<CallV3, 'recording' | 'hangup' | 'tra
 
 `from` 번호의 휴대전화로 접속번호에 전화하면 `to`로 연결합니다. */
   callerAccess: CallDetailV3CallerAccess | null;
-  /** 발신자가 먼저 걸어야 하는 통화를 시작하지 못한 이유입니다. 새 값이 추가될 수 있습니다.
+  /** 통화를 만들었지만 걸지 못한 이유입니다. 새 값이 추가될 수 있습니다.
 
-다른 통화는 `null`입니다. 시작한 뒤에 끝난 이유는 `hangup.cause`에 있습니다.
+이미 걸었거나, 걸렸는지 확인할 수 없으면 `null`입니다. 이때 바로 다시 걸면 두 번 걸릴 수 있습니다.
 
-- `no_subscription`: 구독이 없음
-- `plan_no_outbound`: 발신을 지원하지 않는 플랜
+이 값이 있으면 `hangup.cause` 대신 이 값을 보세요. 통화를 만들기 전에 같은 이유를 알면 `201` 대신 오류로 답합니다.
+
+- `no_active_subscription`: 구독이 없음
+- `outbound_not_in_plan`: 발신을 지원하지 않는 플랜
 - `quota_exceeded`: 이번 달 발신 시간을 다 씀
 - `account_restricted`: 발신이 제한된 계정
-- `recipient_blocked`: 수신거부 명단에 있는 번호
-- `international_not_enabled`: 해외 번호로 걸 수 없음
-- `amd_addon_disabled`: 자동응답 감지 부가서비스가 꺼져 있음
+- `concurrency_limit_exceeded`: 동시통화 한도를 넘음. 진행 중인 통화가 끝난 뒤 다시 거세요.
+- `sender_busy`: 휴대전화·SIM 회선이 통화 중. 끝난 뒤 다시 거세요.
+- `sender_balance_empty`: 관리번호의 잔액이 없음
+- `sender_unavailable`: 휴대전화·SIM 회선에 연결할 수 없음
+- `sender_not_supported`: 전화를 걸 수 없는 발신번호
+- `recipient_not_supported`: 걸 수 없는 수신번호
+- `recipient_blocked`: 수신거부 목록에 있는 번호
+- `machine_detection_not_enabled`: 자동응답 감지 부가서비스가 꺼져 있음
+- `daily_limit_exceeded`: 해외 번호의 하루 한도를 넘음. 한국 시각으로 자정이 지나면 다시 걸 수 있습니다.
 - `call_token_invalid`: 발신자가 걸어 온 통화를 확인하지 못함
-- `rate_limited`: 발신 한도를 넘음
-- `service_unavailable`: 지금은 발신할 수 없음. 잠시 뒤 다시 거세요.
-- `originate_failed`: 발신하지 못함
-- `origination_failed`: 발신을 준비하다 오류가 남
-
-여기에 없는 값은 통화 걸기 API의 오류 코드를 소문자로 바꾼 것입니다. */
+- `original_call_ended`: 발신자가 걸어 온 통화가 먼저 끊김
+- `temporarily_unavailable`: 지금은 걸 수 없음. 잠시 뒤 다시 거세요.
+- `originate_failed`: 우리 쪽 오류로 걸지 못함. 잠시 뒤 다시 거세요. */
   failureCode: string | null;
+  /** 통화를 걸 때 붙인 값입니다. 붙이지 않은 통화와 걸려 온 통화는 `null`입니다.
+
+통화 목록에는 없습니다. */
+  metadata: Record<string, string> | null;
   /** 전환을 시도한 기록입니다. 시도한 순서대로 나옵니다. 전환하지 않았으면 빈 배열입니다. */
   transfers: CallDetailV3TransfersItem[];
 }
@@ -193,6 +202,7 @@ export const callDetailV3Response = core.cast.object(
       'transfer',
       'callerAccess',
       'failureCode',
+      'metadata',
       'transfers',
     ]);
     const __extras: { [key: string]: unknown } = {};
@@ -233,6 +243,7 @@ export const callDetailV3Response = core.cast.object(
           ? raw['callerAccess']
           : callDetailV3CallerAccessResponse.parse(raw['callerAccess']),
       failureCode: raw['failureCode'],
+      metadata: raw['metadata'],
       transfers: Array.isArray(raw['transfers'])
         ? (raw['transfers'] as any[]).map((v: any) =>
             v == null ? v : callDetailV3TransfersItemResponse.parse(v),
@@ -261,6 +272,7 @@ export const callDetailV3Response = core.cast.object(
     'transfer',
     'callerAccess',
     'failureCode',
+    'metadata',
     'transfers',
   ],
 );
@@ -305,6 +317,7 @@ export const callDetailV3Request = core.cast.object(
           ? raw['callerAccess']
           : callDetailV3CallerAccessRequest.parse(raw['callerAccess']),
       failureCode: raw['failureCode'],
+      metadata: raw['metadata'],
       transfers: Array.isArray(raw['transfers'])
         ? (raw['transfers'] as any[]).map((v: any) =>
             v == null ? v : callDetailV3TransfersItemRequest.parse(v),
@@ -333,6 +346,7 @@ export const callDetailV3Request = core.cast.object(
     'transfer',
     'callerAccess',
     'failureCode',
+    'metadata',
     'transfers',
   ],
 );

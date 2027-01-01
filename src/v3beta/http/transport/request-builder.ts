@@ -40,7 +40,7 @@ export class RequestBuilder<Page extends unknown[] = unknown[]> {
           maxDelayMs: 5000,
           backoffFactor: 2,
           jitterMs: 50,
-          httpMethodsToRetry: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'],
+          httpMethodsToRetry: ['GET', 'PUT', 'DELETE', 'HEAD', 'OPTIONS'],
         },
         validation: { responseValidation: true, requestValidation: true },
       } as BaseClientOptions,
@@ -156,6 +156,10 @@ export class RequestBuilder<Page extends unknown[] = unknown[]> {
   }
 
   addAccessTokenAuth(accessToken?: string, prefix?: string): RequestBuilder<Page> {
+    if (this.params.config.auth === false) {
+      return this;
+    }
+
     if (accessToken === undefined) {
       return this;
     }
@@ -204,6 +208,10 @@ export class RequestBuilder<Page extends unknown[] = unknown[]> {
   }
 
   addBasicAuth(username?: string, password?: string): RequestBuilder<Page> {
+    if (this.params.config.auth === false) {
+      return this;
+    }
+
     if (username === undefined || password === undefined) {
       return this;
     }
@@ -227,6 +235,10 @@ export class RequestBuilder<Page extends unknown[] = unknown[]> {
     keyName?: string,
     location?: 'header' | 'query' | 'cookie',
   ): RequestBuilder<Page> {
+    if (this.params.config.auth === false) {
+      return this;
+    }
+
     if (apiKey === undefined) {
       return this;
     }
@@ -266,6 +278,11 @@ export class RequestBuilder<Page extends unknown[] = unknown[]> {
 
   addError(error: ErrorDefinition): RequestBuilder<Page> {
     this.params.errors.push(error);
+    return this;
+  }
+
+  setIdempotencyKeyHeaders(headers: string[]): RequestBuilder<Page> {
+    this.params.idempotencyKeyHeaders = headers;
     return this;
   }
 

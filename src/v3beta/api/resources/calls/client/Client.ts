@@ -18,7 +18,8 @@ import { KoreaaitelApiEnvironment } from '../../../../http/environment';
 import { CallListV3, callListV3Response } from '../../../types/CallListV3';
 import { ErrorV3 } from '../../../types/ErrorV3';
 import { CallV3, callV3, callV3Response } from '../../../types/CallV3';
-import { GetCallsRequest, ListCallsRequest } from './requests';
+import { CreateCallsRequest, GetCallsRequest, ListCallsRequest } from './requests';
+import { createCallsRequestRequest } from '../types/CreateCallsRequest';
 import { CallDetailV3, callDetailV3Response } from '../../../types/CallDetailV3';
 
 export declare namespace CallsClient {
@@ -34,6 +35,8 @@ export declare namespace CallsClient {
 export class CallsClient extends BaseService {
   protected listConfig?: Partial<BaseClientOptions>;
 
+  protected createConfig?: Partial<BaseClientOptions>;
+
   protected getConfig?: Partial<BaseClientOptions>;
 
   /**
@@ -43,6 +46,16 @@ export class CallsClient extends BaseService {
    */
   protected setListConfig(config: Partial<BaseClientOptions>): this {
     this.listConfig = config;
+    return this;
+  }
+
+  /**
+   * Sets method-level configuration for create.
+   * @param config - Partial configuration to override service-level defaults
+   * @returns This service instance for method chaining
+   */
+  protected setCreateConfig(config: Partial<BaseClientOptions>): this {
+    this.createConfig = config;
     return this;
   }
 
@@ -183,11 +196,115 @@ export class CallsClient extends BaseService {
   }
 
   /**
+ * 전화를 한 통 겁니다.
+두 가지를 정하세요.
+- 어떤 번호로 걸지: `from`. 내 번호가 아니면 `callerIdMode`도 넣으세요.
+- 상대가 받으면 무엇이 통화를 처리할지: `handler`
+
+`201`은 통화를 만들었다는 뜻입니다. 상대가 받았는지는 `GET /v3/calls/{callId}`나 `statusCallback`으로 확인하세요.
+
+**두 번 걸지 않으려면**
+- 통화마다 새 `Idempotency-Key`를 넣으세요. 응답이 없거나 `5xx`면 같은 키로 다시 요청하세요.
+- 키는 24시간 동안 유지됩니다. 그 뒤에 같은 키로 요청하면 새로 겁니다.
+- 키 없이 요청했다면 1분쯤 기다린 뒤 통화 목록에서 확인하세요. 받는 번호와 시작 시각으로 찾습니다.
+- `customer_mobile`은 키를 꼭 넣으세요. 고객을 기다리는 통화는 목록에 나오지 않습니다.
+ * @param {KoreaaitelApi.CreateCallsRequest} request
+ * @param {CallsClient.RequestOptions} [requestOptions] - Request-specific configuration.
+ * @returns {HttpResponsePromise<KoreaaitelApi.CallDetailV3>} - 통화를 만들었습니다. 상대가 받았다는 뜻은 아닙니다.
+걸지 못한 통화도 `201`일 수 있습니다. 이때 `status`는 `failed`이고 이유는 `failureCode`에 있습니다.
+
+이유를 해결하고 다시 걸 때는 새 `Idempotency-Key`를 넣으세요. 같은 키로는 처음 응답을 다시 받습니다.
+ *
+ * @throws {@link KoreaaitelApi.BadRequestError}
+ * @throws {@link KoreaaitelApi.UnauthorizedError}
+ * @throws {@link KoreaaitelApi.PaymentRequiredError}
+ * @throws {@link KoreaaitelApi.ForbiddenError}
+ * @throws {@link KoreaaitelApi.NotFoundError}
+ * @throws {@link KoreaaitelApi.ConflictError}
+ * @throws {@link KoreaaitelApi.UnprocessableEntityError}
+ * @throws {@link KoreaaitelApi.TooManyRequestsError}
+ * @throws {@link KoreaaitelApi.InternalServerError}
+ * @throws {@link KoreaaitelApi.ServiceUnavailableError}
+ * @throws {@link errors.KoreaaitelApiError}
+ * @throws {@link errors.KoreaaitelApiTimeoutError}
+ *
+ * @example
+ *     await client.calls.create({
+ *         to: "to",
+ *         handler: {
+ *             type: "voiceml"
+ *         }
+ *     })
+ */
+  create(
+    request: KoreaaitelApi.CreateCallsRequest,
+    requestOptions?: CallsClient.RequestOptions,
+  ): HttpResponsePromise<KoreaaitelApi.CallDetailV3> {
+    return HttpResponsePromise.fromPromise(this.__create(request, requestOptions));
+  }
+  private async __create(
+    request: KoreaaitelApi.CreateCallsRequest,
+    requestOptions?: CallsClient.RequestOptions,
+  ): Promise<WithRawResponse<KoreaaitelApi.CallDetailV3>> {
+    const resolvedConfig = this.getResolvedConfig(this.createConfig, requestOptions);
+    const resolvedBaseUrl = await Supplier.get(
+      resolvedConfig.baseUrl ?? resolvedConfig.environment,
+    );
+    const resolvedHeaders = await resolveHeaders(resolvedConfig.headers);
+    const _request = new RequestBuilder()
+      .setConfig({ ...resolvedConfig, headers: resolvedHeaders })
+      .setBaseUrl(resolvedBaseUrl)
+      .setMethod('POST')
+      .setPath('/v3/calls')
+      .setRequestSchema(createCallsRequestRequest)
+      .addAuthHeaders(
+        await resolveAuthHeaders(
+          resolvedConfig,
+          async () =>
+            requireCredential(
+              await Supplier.get(resolvedConfig?.token),
+              "Please provide 'token' when initializing the client",
+            ),
+          'Bearer',
+        ),
+      )
+      .setRequestContentType(ContentType.Json)
+      .addResponse({
+        schema: callDetailV3Response,
+        contentType: ContentType.Json,
+        status: 201,
+      })
+      .setIdempotencyKeyHeaders(['Idempotency-Key'])
+      .addHeaderParam({
+        key: 'Idempotency-Key',
+        value: request['Idempotency-Key'],
+      })
+      .addHeaderParam({ key: 'Content-Type', value: 'application/json' })
+      .addBody({
+        to: request.to,
+        from: request.from,
+        callerIdMode: request.callerIdMode,
+        callToken: request.callToken,
+        handler: request.handler,
+        ringTimeoutSeconds: request.ringTimeoutSeconds,
+        maxDurationSeconds: request.maxDurationSeconds,
+        sendDigits: request.sendDigits,
+        record: request.record,
+        machineDetection: request.machineDetection,
+        metadata: request.metadata,
+        statusCallback: request.statusCallback,
+      })
+      .build();
+    return this.client.callWithRawResponse<KoreaaitelApi.CallDetailV3>(_request);
+  }
+
+  /**
  * 통화 하나를 조회합니다.
-목록에 없는 세 가지를 더 줍니다.
+목록에 없는 네 가지를 더 줍니다.
 - `transfers`: 전환을 시도한 기록 전체
 - `callerAccess`: 발신자가 먼저 걸어야 하는 통화의 접속번호
-- `failureCode`: 발신자가 먼저 걸어야 하는 통화를 시작하지 못한 이유
+- `failureCode`: 통화를 만들었지만 걸지 못한 이유
+- `metadata`: 통화를 걸 때 붙인 값
  * @param {KoreaaitelApi.GetCallsRequest} request
  * @param {CallsClient.RequestOptions} [requestOptions] - Request-specific configuration.
  * @returns {HttpResponsePromise<KoreaaitelApi.CallDetailV3>} - 통화 정보입니다.
